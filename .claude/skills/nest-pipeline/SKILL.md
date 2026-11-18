@@ -68,16 +68,16 @@ Para cada etapa: **invocar con la herramienta `Skill`** las skills de la tabla (
 hacer el trabajo o delegarlo, escribir la salida en la carpeta de traspaso, mostrar un resumen corto y
 cerrar con la [tabla de avance](#tabla-de-avance).
 
-| Etapa                 | Qué se hace                                                                                                                                                                                         | Skills                                                                                                                                                              | Salida                                                    | Parada                        |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------- |
-| **0 Recepción**       | Modo, topología, dominio, tamaño, criterios `CA-n` verificables, supuestos y dudas                                                                                                                  | `software-engineering`, `software-quality`                                                                                                                          | `00-recepcion.md`                                         | ⛔ 1 si hay dudas bloqueantes |
-| **1 Reconocimiento**  | Qué existe, en qué etapa está cada módulo, contratos reales (OpenAPI, otros servicios, `public/`), estado de tests. En refactor: diagnóstico con hallazgos por regla                                | `nest-blueprint`, `nest-architecture-validation` (refactor), `dependency-management`                                                                                | `01-reconocimiento.md`                                    | —                             |
-| **2 Ubicación**       | Árbol destino con la pieza y la regla de cada archivo (MS §10). En mm: dominio dueño, `public/`, `integrations/<origen>/`, cambio de manifiesto                                                     | `nest-blueprint`, `modular-design`                                                                                                                                  | `02-ubicacion.md`                                         | —                             |
-| **3 Diseño y plan**   | Solo las skills de diseño que el árbol necesita. Plan con código parcial e incrementos numerados; en refactor, por bloques                                                                          | Según el plan: `nest-models`, `nest-persistence`, `nest-business`, `nest-api`, `nest-integrations`, `nest-orchestrator`, `nest-domain-contracts`, `design-patterns` | `03-plan.md` desde [templates/plan.md](templates/plan.md) | ⛔ 2 aprobación del plan      |
-| **4 Caracterización** | Si se toca código existente: tests que fijan el comportamiento actual, en verde **antes** de cambiar                                                                                                | `nest-testing`                                                                                                                                                      | Specs en verde · `04-caracterizacion.md`                  | —                             |
-| **5 Implementación**  | Un incremento por vez, en el orden de crecimiento (MS §4.9): models → entidad, repository, mapper → business, libs → service → controller → integraciones, orquestador. Cada incremento con su test | `nest-module-generator` + la skill de la pieza + `nest-testing`, `coding-standards`                                                                                 | Código · `05-incremento-NN.md`                            | ⛔ solo si el plan lo marca   |
-| **6 Verificación**    | Compuerta automática y revisión; cada `CA-n` con evidencia                                                                                                                                          | `nest-architecture-validation`, `nest-code-review`, `nest-testing`, `software-quality`                                                                              | `06-verificacion.md`                                      | —                             |
-| **7 Cierre**          | Documentación, diagramas, deuda y plan actualizado                                                                                                                                                  | `technical-documentation`, `mermaid-diagram-style`                                                                                                                  | `07-cierre.md`                                            | ⛔ 3 revisión final           |
+| Etapa                 | Qué se hace                                                                                                                                                                                         | Skills                                                                                                                                           | Salida                                                    | Parada                        |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- | ----------------------------- |
+| **0 Recepción**       | Modo, topología, dominio, tamaño, criterios `CA-n` verificables, supuestos y dudas                                                                                                                  | — ([principios](#principios-de-trabajo))                                                                                                         | `00-recepcion.md`                                         | ⛔ 1 si hay dudas bloqueantes |
+| **1 Reconocimiento**  | Qué existe, en qué etapa está cada módulo, contratos reales (OpenAPI, otros servicios, `public/`), estado de tests. En refactor: diagnóstico con hallazgos por regla                                | `nest-blueprint`, `nest-architecture-validation` (refactor)                                                                                      | `01-reconocimiento.md`                                    | —                             |
+| **2 Ubicación**       | Árbol destino con la pieza y la regla de cada archivo (MS §10). En mm: dominio dueño, `public/`, `integrations/<origen>/`, cambio de manifiesto                                                     | `nest-blueprint`                                                                                                                                 | `02-ubicacion.md`                                         | —                             |
+| **3 Diseño y plan**   | Solo las skills de diseño que el árbol necesita. Plan con código parcial e incrementos numerados; en refactor, por bloques                                                                          | Según el plan: `nest-models`, `nest-persistence`, `nest-business`, `nest-api`, `nest-integrations`, `nest-orchestrator`, `nest-domain-contracts` | `03-plan.md` desde [templates/plan.md](templates/plan.md) | ⛔ 2 aprobación del plan      |
+| **4 Caracterización** | Si se toca código existente: tests que fijan el comportamiento actual, en verde **antes** de cambiar                                                                                                | `nest-testing`                                                                                                                                   | Specs en verde · `04-caracterizacion.md`                  | —                             |
+| **5 Implementación**  | Un incremento por vez, en el orden de crecimiento (MS §4.9): models → entidad, repository, mapper → business, libs → service → controller → integraciones, orquestador. Cada incremento con su test | `nest-module-generator` + la skill de la pieza + `nest-testing`                                                                                  | Código · `05-incremento-NN.md`                            | ⛔ solo si el plan lo marca   |
+| **6 Verificación**    | Compuerta automática y revisión; cada `CA-n` con evidencia                                                                                                                                          | `nest-architecture-validation`, `nest-code-review`, `nest-testing`                                                                               | `06-verificacion.md`                                      | —                             |
+| **7 Cierre**          | Documentación, diagramas, deuda y plan actualizado                                                                                                                                                  | `mermaid-diagram-style`                                                                                                                          | `07-cierre.md`                                            | ⛔ 3 revisión final           |
 
 ### Etapas por modo
 
@@ -176,6 +176,26 @@ Al cerrar cada etapa:
 | 0 Recepción | ✅ / ⏳ / ⛔ / — | ruta o resumen |
 | …           |                  |                |
 
+## Principios de trabajo
+
+Aplican en todas las etapas y en todas las skills nest-*.
+
+- **Proporcionalidad.** La solución más simple que cumple los `CA-n` y la guía. Una abstracción,
+  patrón o carpeta nueva se justifica por un problema presente, no por uno imaginado.
+- **Criterios verificables.** Cada `CA-n` se puede comprobar con un test o un comando; "funciona
+  bien" no es un criterio. Si la HU no permite escribirlos, es una duda de la parada ⛔ 1.
+- **Supuestos explícitos.** Lo que no está en la HU, el contrato o el código se escribe como supuesto
+  y se valida en la parada correspondiente.
+- **Código.** Nombres en el lenguaje del dominio, funciones cortas con una responsabilidad, tipos
+  estrictos sin `any` ni `as` para silenciar al compilador, sin código muerto ni comentarios que
+  repiten el código. Se siguen el formato (Prettier) y el lint del repo.
+- **Dependencias.** Antes de agregar un import entre módulos o dominios, comprobar su dirección
+  (MS-R02, MS-R05; en mm AR-05). Una librería nueva se justifica en el plan.
+- **Documentación.** Se actualiza lo que el cambio vuelve falso, en el mismo PR: `docs/architecture.md`
+  si cambió la estructura, el README si cambió el uso. La guía (`docs/architecture/*.md`) solo se
+  modifica con aprobación explícita.
+- **Resultados honestos.** Lo que no se pudo verificar se dice; nunca se informa como aprobado.
+
 ## Criterios de aceptación
 
 - Topología, modo y tamaño quedaron declarados en la etapa 0.
@@ -202,13 +222,13 @@ Al cerrar cada etapa:
 
 ## Relación con otras skills
 
-| Skill                                                                                                                                                                            | Etapas                              |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `nest-blueprint`                                                                                                                                                                 | 1, 2                                |
-| `nest-architecture-validation`                                                                                                                                                   | 1 (refactor), 6                     |
-| `nest-code-review`                                                                                                                                                               | 6                                   |
-| `nest-module-generator`, `nest-models`, `nest-persistence`, `nest-business`, `nest-api`                                                                                          | 3, 5                                |
-| `nest-integrations`, `nest-orchestrator`, `nest-domain-contracts` (mm)                                                                                                           | 3, 5                                |
-| `nest-testing`                                                                                                                                                                   | 4, 5, 6                             |
-| `nest-project-scaffold`                                                                                                                                                          | Modo proyecto                       |
-| `software-engineering`, `software-quality`, `modular-design`, `dependency-management`, `design-patterns`, `coding-standards`, `technical-documentation`, `mermaid-diagram-style` | Genéricas, según la tabla de etapas |
+| Skill                                                                                   | Etapas                                    |
+| --------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `nest-blueprint`                                                                        | 1, 2                                      |
+| `nest-architecture-validation`                                                          | 1 (refactor), 6                           |
+| `nest-code-review`                                                                      | 6                                         |
+| `nest-module-generator`, `nest-models`, `nest-persistence`, `nest-business`, `nest-api` | 3, 5                                      |
+| `nest-integrations`, `nest-orchestrator`, `nest-domain-contracts` (mm)                  | 3, 5                                      |
+| `nest-testing`                                                                          | 4, 5, 6                                   |
+| `nest-project-scaffold`                                                                 | Modo proyecto                             |
+| `mermaid-diagram-style`                                                                 | 7 y todo diagrama que se cree o modifique |

@@ -152,4 +152,3 @@ validaciones dudosas se proponen y se marcan como supuestos.
 - Primer incremento de `nest-pipeline` en la etapa 5; lo ejecuta `nest-scaffolder` en M y L.
 - `nest-persistence` usa los enums; `nest-api` usa los DTOs; `nest-domain-contracts` define los
   modelos de `public/` en mm.
-- `typescript-standards` para tipos y nulabilidad.

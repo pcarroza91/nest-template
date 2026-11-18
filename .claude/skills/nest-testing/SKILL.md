@@ -157,4 +157,3 @@ falla por un defecto real fuera del alcance, se informa y se registra como deuda
 
 - `nest-pipeline` la usa en las etapas 4, 5 y 6.
 - `nest-verifier` ejecuta la compuerta; `nest-implementer` escribe caracterización y specs.
-- `unit-testing` e `integration-testing` aportan los principios genéricos.

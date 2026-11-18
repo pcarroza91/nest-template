@@ -15,3 +15,6 @@ coverage/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Traspasos de nest-pipeline: efímeros; el resumen de verificación va en el PR
+docs/spec/temp/

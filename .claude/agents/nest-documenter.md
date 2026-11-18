@@ -7,7 +7,6 @@ tools: Read, Grep, Glob, Bash, Edit, Write, Skill
 model: haiku
 effort: low
 skills:
-  - technical-documentation
   - mermaid-diagram-style
 ---
 
