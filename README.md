@@ -322,6 +322,37 @@ Los tests del business usan `moduleRef.resolve()` en vez de `get()`, porque el p
 
 ---
 
+## Arquitectura verificable
+
+```bash
+pnpm arch:check    # reglas MS-Rnn (y AR-nn en un monolito modular) sobre el grafo de imports
+```
+
+Detalle de qué verifica y cómo se activa en un monolito modular: [`scripts/arch/README.md`](scripts/arch/README.md).
+
+---
+
+## Skills para agentes
+
+El repo trae un pipeline de skills para trabajar con agentes (Claude Code, Codex y otros que leen
+`.agents/skills/`): implementar una HU, refactorizar, crear un módulo o un proyecto `ms-`/`mm-` nuevo.
+
+| Pieza | Dónde |
+| --- | --- |
+| Skills (fuente) | `.agents/skills/nest-*` — la central es `nest-pipeline` |
+| Copia para Claude Code | `.claude/skills/` — no se edita a mano |
+| Subagentes por modelo (Claude Code) | `.claude/agents/nest-*.md` |
+
+```bash
+pnpm skills:sync   # copia .agents/skills → .claude/skills después de editar una skill
+pnpm skills:check  # falla si las dos carpetas difieren
+```
+
+Las skills citan las reglas de la guía (`docs/architecture/`) por su ID; si una skill y la guía
+difieren, manda la guía.
+
+---
+
 ## Checklist: módulo nuevo
 
 1. Copia `src/modules/resource/` y renombra recurso, archivos y clases.
