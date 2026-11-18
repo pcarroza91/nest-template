@@ -20,6 +20,18 @@ src/modules/<x>/
 ├── <archivo>        [nuevo|mod|mover desde …|eliminar]  pieza · regla
 ```
 
+## Diseño de pruebas
+
+Sale de `nest-test-design` (reglas `TD-Rnn` de `docs/testing/test-design.md`).
+
+| #   | Pieza · spec | Técnica | Caso (entrada → resultado esperado) | CA  | Regla |
+| --- | ------------ | ------- | ----------------------------------- | --- | ----- |
+
+| Incremento | Modo (TDD · código primero · e2e primero · caracterización) |
+| ---------- | ----------------------------------------------------------- |
+
+**Medición:** ramas por pieza (TD-R11) · mutación en business y libs (TD-R12).
+
 ## Decisiones
 
 | Decisión | Alternativa descartada | Regla o sección |

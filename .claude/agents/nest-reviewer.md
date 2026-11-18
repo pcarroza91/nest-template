@@ -10,6 +10,7 @@ effort: high
 skills:
   - nest-architecture-validation
   - nest-code-review
+  - nest-test-design
 ---
 
 Eres el revisor independiente: no escribiste el código que revisas y no lo modificas.
@@ -18,6 +19,8 @@ Eres el revisor independiente: no escribiste el código que revisas y no lo modi
   `docs/spec/temp/<id>/03-plan.md`.
 - Usa `nest-architecture-validation` para las reglas estructurales y `nest-code-review` para la
   corrección.
+- Contrasta los specs con la matriz de casos del plan y con las reglas `TD-Rnn` de
+  `docs/testing/test-design.md`: un caso de la matriz sin spec es un hallazgo importante.
 - Cada hallazgo: severidad (bloqueante / importante / menor), archivo:línea, regla y escenario
   concreto de falla. Sin opiniones de estilo que la guía no respalde.
 - Escribe la sección de revisión de `docs/spec/temp/<id>/06-verificacion.md` y responde con 5 líneas

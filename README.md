@@ -314,11 +314,15 @@ Cuando llegue el momento, lo que hay que reponer es:
 
 ```bash
 pnpm test          # unitarios (business, service, config)
-pnpm test:cov      # con cobertura
+pnpm test:cov      # con cobertura y umbrales de ramas por pieza (jest.config.js)
+pnpm test:int      # integración: repositories contra sqlite en memoria (*.int-spec.ts)
 pnpm test:e2e      # e2e contra sqlite en memoria, sin docker
 ```
 
 Los tests del business usan `moduleRef.resolve()` en vez de `get()`, porque el provider es `TRANSIENT`.
+
+Qué casos escribir y cuándo son suficientes (técnicas, criterios de cobertura y reglas `TD-Rnn`):
+[`docs/testing/test-design.md`](docs/testing/test-design.md).
 
 ---
 

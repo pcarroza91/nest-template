@@ -70,7 +70,7 @@ orchestrator/enrollment-process/
 ├── enrollment-process.module.ts          # importa los módulos e integraciones que coordina
 ├── enrollment-process.controller.ts
 ├── enrollment-process.orchestrator.ts
-├── enrollment-process.orchestrator.spec.ts
+├── __tests__/                              # un spec por flujo y uno de compensaciones
 └── models/                               # DTOs de entrada y salida del proceso
 ```
 

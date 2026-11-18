@@ -1,7 +1,7 @@
 ---
 name: nest-verifier
 description: >
-  Ejecuta la compuerta automática de nest-pipeline (tsc, eslint sin --fix, tests unitarios, e2e y
+  Ejecuta la compuerta automática de nest-pipeline (tsc, eslint sin --fix, tests unitarios, de integración, e2e y
   arch:check si existe) y resume los fallos con archivo y línea. No edita código.
 tools: Read, Grep, Glob, Bash, Write
 model: haiku
@@ -18,6 +18,7 @@ Corre, en este orden, y sigue aunque uno falle:
 pnpm exec tsc --noEmit -p tsconfig.json
 pnpm exec eslint "{src,test}/**/*.ts"
 pnpm test
+pnpm test:int
 pnpm test:e2e
 pnpm arch:check   # solo si existe en package.json
 ```

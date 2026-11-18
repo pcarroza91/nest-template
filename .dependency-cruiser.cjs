@@ -18,6 +18,8 @@ const PRIVATE_PIECES =
 const HTTP_CLIENTS = 'node_modules/(?:@nestjs/axios|axios|got|node-fetch|undici|superagent)/';
 const ORM = 'node_modules/(?:typeorm|@nestjs/typeorm)/';
 const NOT_TYPE_ONLY = { dependencyTypesNot: ['type-only'] };
+/** Soporte y specs de prueba (docs/testing/test-design.md §13). */
+const TEST_CODE = '/(?:__tests__|testing)/|\\.(?:spec|int-spec|e2e-spec|cases)\\.ts$';
 
 /** @type {import('dependency-cruiser').IForbiddenRuleType[]} */
 const msRules = [
@@ -93,7 +95,7 @@ const msRules = [
     severity: 'error',
     from: {
       path: `${MODULE}|${ORCHESTRATOR}|${INTEGRATIONS}`,
-      pathNot: '/(?:repositories|entities)/|\\.module\\.ts$|\\.spec\\.ts$',
+      pathNot: `/(?:repositories|entities)/|\\.module\\.ts$|${TEST_CODE}`,
     },
     to: { path: ORM },
   },
@@ -114,14 +116,14 @@ const msRules = [
     name: 'MS-R13-business-sin-io',
     comment: 'El business es síncrono y sin E/S: no usa repositories, clients ni ORM.',
     severity: 'error',
-    from: { path: `${MODULE}business/`, pathNot: '\\.spec\\.ts$' },
+    from: { path: `${MODULE}business/`, pathNot: TEST_CODE },
     to: { path: `/repositories/|\\.client\\.ts$|${ORM}|${HTTP_CLIENTS}`, ...NOT_TYPE_ONLY },
   },
   {
     name: 'MS-R14-libs-puros',
     comment: 'Un lib no es provider ni usa ORM, HTTP ni excepciones de dominio.',
     severity: 'error',
-    from: { path: `${MODULE}libs/`, pathNot: '\\.spec\\.ts$' },
+    from: { path: `${MODULE}libs/`, pathNot: TEST_CODE },
     to: { path: `node_modules/@nestjs/|${ORM}|${HTTP_CLIENTS}|^src/common/exceptions/` },
   },
   {
@@ -169,6 +171,14 @@ const msRules = [
     severity: 'error',
     from: { path: '^src/orchestrator/([^/]+)/' },
     to: { path: '^src/orchestrator/(?!$1/)' },
+  },
+  {
+    name: 'TD-R20-produccion-no-importa-pruebas',
+    comment:
+      'El código de producción no importa __tests__/, testing/ ni specs (docs/testing/test-design.md §13).',
+    severity: 'error',
+    from: { path: '^src/', pathNot: TEST_CODE },
+    to: { path: `^src/.*(?:${TEST_CODE})` },
   },
 ];
 

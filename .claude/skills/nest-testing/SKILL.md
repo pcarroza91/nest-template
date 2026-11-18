@@ -19,23 +19,29 @@ description: >
 Probar cada pieza por su responsabilidad, con el doble mínimo y sin red real, y dejar evidencia de que
 cada criterio de aceptación se cumple.
 
+## Fuente de verdad
+
+Qué casos se escriben lo decide `nest-test-design` con `docs/testing/test-design.md` (reglas
+`TD-Rnn`); esta skill decide cómo se escriben, dónde van y cómo se ejecutan. Si el plan trae una
+matriz de casos, los specs la implementan completa.
+
 ## Directrices normativas
 
 ### NEST_TESTING-01
 
 Cada pieza se prueba por lo que la guía le asigna, con estos límites:
 
-| Pieza                     | Tipo                               | Dobles                                                   | Qué se verifica                                                                                        |
-| ------------------------- | ---------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `business`                | unitario, **obligatorio** (MS-R13) | ninguno (el mapper real si lo usa)                       | Cada regla: caso que pasa, caso que lanza `BusinessRuleViolationException`, reseteo de `init()`        |
-| `libs`                    | unitario                           | ninguno                                                  | Bordes numéricos, redondeo, valores límite                                                             |
-| `mapper`                  | unitario                           | ninguno                                                  | Campos, nulos y fechas ISO                                                                             |
-| `service`                 | unitario                           | repository y clients simulados; business y mapper reales | Coordinación: orden de llamadas, propagación de excepciones de dominio                                 |
-| `repository`              | e2e o integración con SQLite       | —                                                        | Fail-fast (`EntityNotFoundException`, `DuplicateEntityException`), paginación                          |
-| `controller`              | e2e                                | —                                                        | Ruta, validación (400), sobre de respuesta, códigos HTTP                                               |
-| client de `integrations/` | unitario                           | HTTP simulado (`nock`)                                   | Ruta y cabeceras enviadas, tipo propio entregado, excepción por cada fila de la tabla MS §8.4 (MS-R20) |
-| orquestador               | unitario                           | services simulados                                       | Orden de los pasos y compensación de cada fallo (MS-R22)                                               |
-| contrato `public/` (mm)   | unitario                           | —                                                        | El service que lo implementa aplica el alcance con la identidad del contexto (AR-11)                   |
+| Pieza                     | Tipo                                 | Dobles                                                   | Qué se verifica                                                                                        |
+| ------------------------- | ------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `business`                | unitario, **obligatorio** (MS-R13)   | ninguno (el mapper real si lo usa)                       | Cada regla: caso que pasa, caso que lanza `BusinessRuleViolationException`, reseteo de `init()`        |
+| `libs`                    | unitario                             | ninguno                                                  | Bordes numéricos, redondeo, valores límite                                                             |
+| `mapper`                  | unitario                             | ninguno                                                  | Campos, nulos y fechas ISO                                                                             |
+| `service`                 | unitario                             | repository y clients simulados; business y mapper reales | Coordinación: orden de llamadas, propagación de excepciones de dominio                                 |
+| `repository`              | integración (`.int-spec.ts`), SQLite | —                                                        | Fail-fast (`EntityNotFoundException`, `DuplicateEntityException`), paginación                          |
+| `controller`              | e2e                                  | —                                                        | Ruta, validación (400), sobre de respuesta, códigos HTTP                                               |
+| client de `integrations/` | unitario                             | HTTP simulado (`nock`)                                   | Ruta y cabeceras enviadas, tipo propio entregado, excepción por cada fila de la tabla MS §8.4 (MS-R20) |
+| orquestador               | unitario                             | services simulados                                       | Orden de los pasos y compensación de cada fallo (MS-R22)                                               |
+| contrato `public/` (mm)   | unitario                             | —                                                        | El service que lo implementa aplica el alcance con la identidad del contexto (AR-11)                   |
 
 ### NEST_TESTING-02
 
@@ -65,7 +71,38 @@ refactor esos tests no se modifican; si hay que cambiarlos, el cambio no es un r
 
 ### NEST_TESTING-07
 
+Modo por pieza (la matriz lo fija): en business, libs, mappers, clients y orquestadores el spec se
+escribe **primero** y debe fallar por la razón esperada antes de implementar (TDD); en models,
+entidades y `*.module.ts` el código va primero.
+
+### NEST_TESTING-08
+
+Cobertura y mutación son medidas, no objetivos: ramas según TD-R11 y, en business y libs modificados,
+puntaje de mutación según TD-R12. Los huecos se cierran con casos de una técnica, nunca con tests sin
+intención.
+
+### NEST_TESTING-09
+
 Cada `CA-n` del plan se mapea a al menos un test o comando con su resultado.
+
+## Organización
+
+Según `docs/testing/test-design.md` §13 (TD-R20):
+
+| Tipo        | Archivo                                       | Ubicación                                                                       |
+| ----------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
+| Unitario    | `<pieza>.<comportamiento>.spec.ts`            | `__tests__/` de la carpeta de la pieza (el service, en `__tests__/` del módulo) |
+| Propiedades | `<pieza>.property.spec.ts`                    | `__tests__/` de libs y mappers                                                  |
+| Integración | `<x>.repository.int-spec.ts`                  | `repositories/__tests__/`, contra SQLite en memoria                             |
+| e2e         | `<recurso>.<operación>.e2e-spec.ts`           | `test/e2e/<recurso>/`, con `test/support/create-test-app.ts`                    |
+| Casos       | `<pieza>.<comportamiento>.cases.ts`           | Junto al spec: las tablas de la matriz como datos para `it.each`                |
+| Soporte     | `<x>.builder.ts`, `<x>.mocks.ts`, `fixtures/` | `testing/` del módulo o la integración                                          |
+
+- Un spec que supera ~300 líneas se divide por comportamiento.
+- Los datos salen de builders, nunca de literales de entidad repetidos.
+- El código de producción nunca importa `__tests__/` ni `testing/` (`arch:check` lo verifica).
+- Si un módulo existente todavía tiene specs junto al archivo, los nuevos siguen la estructura de la
+  §13 y la migración de los anteriores se registra como deuda, salvo que el pedido sea un refactor.
 
 ## En ms y en mm
 
@@ -106,6 +143,7 @@ filtro globales); usar `test/resource.e2e-spec.ts` como referencia.
 pnpm exec tsc --noEmit -p tsconfig.json
 pnpm exec eslint "{src,test}/**/*.ts"
 pnpm test
+pnpm test:int
 pnpm test:e2e
 pnpm arch:check        # si existe en package.json
 ```
@@ -155,5 +193,5 @@ falla por un defecto real fuera del alcance, se informa y se registra como deuda
 
 ## Relación con otras skills
 
-- `nest-pipeline` la usa en las etapas 4, 5 y 6.
+- `nest-pipeline` la usa en las etapas 4, 5 y 6; `nest-test-design` le entrega la matriz de casos.
 - `nest-verifier` ejecuta la compuerta; `nest-implementer` escribe caracterización y specs.

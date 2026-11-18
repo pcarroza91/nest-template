@@ -154,10 +154,13 @@ modules/<x>/
 ├── <x>.module.ts
 ├── <x>.controller.ts
 ├── <x>.service.ts
-└── <x>.service.spec.ts
+└── __tests__/
+    └── <x>.service.<comportamiento>.spec.ts
 ```
 
-Todo módulo los tiene desde que nace.
+Todo módulo los tiene desde que nace. Los tests de cada pieza viven en `__tests__/` de su carpeta, un
+spec por comportamiento; la organización completa está en la
+[guía de diseño de pruebas, §13](../testing/test-design.md#13-organización-de-las-pruebas).
 
 - **`<x>.module.ts`**: declara los controllers, registra como providers el
   service y las piezas de las carpetas (repository, mapper, business) e importa
@@ -170,7 +173,7 @@ Todo módulo los tiene desde que nace.
   delegan en el mismo service.
 - **`<x>.service.ts`**: coordina repository, business, mapper, services de otros módulos y clients
   de `integrations/`; no decide, no consulta y no calcula. Es la única pieza que otros módulos pueden usar.
-- **`<x>.service.spec.ts`**: nace cuando el service deja de devolver stubs.
+- **`__tests__/<x>.service.<comportamiento>.spec.ts`**: nacen cuando el service deja de devolver stubs.
 
 ### 4.2. `models/`: DTOs, enums, interfaces, tipos y constantes
 
@@ -255,7 +258,8 @@ modules/<x>/mappers/
 ```
 modules/<x>/business/
 ├── <x>.business.ts
-└── <x>.business.spec.ts
+└── __tests__/
+    └── <x>.business.<regla>.spec.ts
 ```
 
 - **Centraliza la lógica de negocio completa** del módulo: reglas, validaciones, transiciones de
@@ -273,7 +277,8 @@ modules/<x>/business/
 ```
 modules/<x>/libs/
 ├── <cálculo>.lib.ts
-└── <cálculo>.lib.spec.ts
+└── __tests__/
+    └── <cálculo>.lib.property.spec.ts
 ```
 
 - **Centraliza cálculos puros transversales o genéricos** que no encierran ninguna regla de negocio:
@@ -290,7 +295,7 @@ modules/<x>/
 ├── <x>.module.ts                 # registra controllers y providers · exporta solo el service
 ├── <x>.controller.ts             # rutas, validación, documentación; delega en el service
 ├── <x>.service.ts                # coordina: repository · business · mapper
-├── <x>.service.spec.ts
+├── __tests__/                    # specs del service, uno por comportamiento
 │
 ├── models/                       # solo definiciones; no importa el resto del módulo
 │   ├── dto/                      # público: contrato HTTP
@@ -312,10 +317,11 @@ modules/<x>/
 │   └── <x>.mapper.ts             # entidad → DTO de salida
 ├── business/
 │   ├── <x>.business.ts           # reglas, validaciones, transiciones; síncrono
-│   └── <x>.business.spec.ts
-└── libs/                         # opcional
-    ├── <cálculo>.lib.ts          # cálculo puro genérico; no es provider, se importa directo
-    └── <cálculo>.lib.spec.ts
+│   └── __tests__/                # un spec por regla; tablas de casos en *.cases.ts
+├── libs/                         # opcional
+│   ├── <cálculo>.lib.ts          # cálculo puro genérico; no es provider, se importa directo
+│   └── __tests__/
+└── testing/                      # builders y dobles del módulo; producción no lo importa
 ```
 
 El módulo `resource` del template tiene todo salvo `libs/` y `events/`.
@@ -742,7 +748,8 @@ src/integrations/
 ├── academic/                               # un módulo por dominio externo
 │   ├── academic-integration.module.ts      # registra y exporta solo el client
 │   ├── academic.client.ts                  # métodos por capacidad: getCourse, getCourses
-│   ├── academic.client.spec.ts
+│   ├── __tests__/                          # un spec por capacidad + tabla de errores
+│   ├── testing/                            # fixtures del contrato del proveedor y scopes de nock
 │   ├── mappers/
 │   │   └── academic.mapper.ts              # forma externa → tipo propio
 │   └── models/
@@ -897,7 +904,7 @@ src/orchestrator/
     ├── enrollment-process.module.ts         # importa los módulos e integraciones que coordina
     ├── enrollment-process.controller.ts     # el endpoint del proceso
     ├── enrollment-process.orchestrator.ts   # los pasos, en orden, y su compensación
-    ├── enrollment-process.orchestrator.spec.ts
+    ├── __tests__/                           # un spec por flujo y uno de compensaciones
     └── models/                              # DTOs de entrada y salida del proceso
 ```
 
