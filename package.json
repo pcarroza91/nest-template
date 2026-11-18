@@ -16,7 +16,9 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",
-    "docs:api-tree": "node scripts/api-tree.mjs"
+    "docs:api-tree": "node scripts/api-tree.mjs",
+    "skills:sync": "node scripts/sync-skills.mjs",
+    "skills:check": "node scripts/sync-skills.mjs --check"
   },
   "packageManager": "pnpm@11.1.1",
   "engines": {
