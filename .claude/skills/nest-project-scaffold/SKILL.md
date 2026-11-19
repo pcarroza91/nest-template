@@ -33,9 +33,7 @@ El proyecto nuevo conserva lo transversal del template sin cambios: `common/`, `
 
 ### NEST_PROJECT_SCAFFOLD-03
 
-Los módulos de ejemplo no viajan: `resource` se conserva solo como referencia si el equipo lo pide; los
-módulos del Identity Service y `identity_service_openapi.yaml` se eliminan salvo que el proyecto sea
-ese servicio.
+El módulo de ejemplo no viaja: `resource` se conserva solo como referencia si el equipo lo pide.
 
 ### NEST_PROJECT_SCAFFOLD-04
 
@@ -101,7 +99,7 @@ src/
 
 ## Criterios de aceptación
 
-- No quedan referencias a `ms-template`, `resource` ni al Identity Service (salvo decisión explícita).
+- No quedan referencias a `ms-template` ni a `resource` (salvo decisión explícita).
 - `pnpm skills:check` y la compuerta completa pasan, incluido `arch:check`.
 - En mm, cada dominio tiene su módulo, sus rutas bajo `/api/<d>/v1` y su entrada en el manifiesto.
 

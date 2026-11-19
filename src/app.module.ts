@@ -7,16 +7,7 @@ import { buildDataSourceOptions } from './config/database.config';
 import { validateEnv } from './config/env.validation';
 import { buildLoggerParams } from './config/logger.config';
 import { HealthModule } from './health/health.module';
-import { AuthModule } from './modules/auth/auth.module';
-import { AuthMethodsModule } from './modules/auth-methods/auth-methods.module';
-import { BackofficeModule } from './modules/backoffice/backoffice.module';
-import { InternalModule } from './modules/internal/internal.module';
-import { OrganizationsModule } from './modules/organizations/organizations.module';
-import { PermissionOverridesModule } from './modules/permission-overrides/permission-overrides.module';
 import { ResourceModule } from './modules/resource/resource.module';
-import { RoleAssignmentsModule } from './modules/role-assignments/role-assignments.module';
-import { SessionsModule } from './modules/sessions/sessions.module';
-import { UsersModule } from './modules/users/users.module';
 
 @Module({
   imports: [
@@ -41,15 +32,6 @@ import { UsersModule } from './modules/users/users.module';
     }),
     HealthModule,
     ResourceModule,
-    OrganizationsModule,
-    AuthModule,
-    UsersModule,
-    BackofficeModule,
-    AuthMethodsModule,
-    SessionsModule,
-    RoleAssignmentsModule,
-    PermissionOverridesModule,
-    InternalModule,
   ],
 })
 export class AppModule {}

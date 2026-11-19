@@ -21,7 +21,6 @@ flowchart TB
     end
     subgraph MODULES["«package» src/modules"]
         RES("«component»<br/>resource<br/>módulo de ejemplo completo")
-        IDN("«component»<br/>auth · users · organizations<br/>sessions · role-assignments · …<br/>Identity Service (contrato)")
     end
     HEALTH("«component»<br/>src/health<br/>terminus")
     subgraph COMMON["«package» src/common"]
@@ -37,11 +36,11 @@ flowchart TB
     end
     DB[("Postgres<br/>u otro motor")]
 
-    APPM --> RES & IDN & HEALTH
+    APPM --> RES & HEALTH
     APPM -- "validate · load" --> ENV
     APPM -- "forRootAsync" --> DBC & LOG
     MAIN -- "useGlobal*" --> RESP
-    RES & IDN -.-> EXC & DTO & SEC
+    RES -.-> EXC & DTO & SEC
     RESP -.-> EXC
     RESP -. "Environment" .-> ENV
     RES --> DB
@@ -55,7 +54,7 @@ flowchart TB
     classDef pkg fill:transparent,stroke:#8a857d,stroke-width:1.5px,stroke-dasharray:5 4
     class MAIN,APPM bootstrap
     class HEALTH health
-    class RES,IDN modules
+    class RES modules
     class RESP,EXC,DTO,SEC common
     class ENV,DBC,LOG config
     class DB infra
@@ -93,23 +92,13 @@ flowchart LR
         HLT("health/")
         subgraph MODS["«package» modules/"]
             MRES("<span style='display:inline-block;width:150px'>resource</span>")
-            MAUTH("<span style='display:inline-block;width:150px'>auth</span>")
-            MUSR("<span style='display:inline-block;width:150px'>users</span>")
-            MORG("<span style='display:inline-block;width:150px'>organizations</span>")
-            MBO("<span style='display:inline-block;width:150px'>backoffice</span>")
-            MAM("<span style='display:inline-block;width:150px'>auth-methods</span>")
-            MSES("<span style='display:inline-block;width:150px'>sessions</span>")
-            MRA("<span style='display:inline-block;width:150px'>role-assignments</span>")
-            MPO("<span style='display:inline-block;width:150px'>permission-overrides</span>")
-            MINT("<span style='display:inline-block;width:150px'>internal</span>")
         end
     end
     TST("test/<br/>e2e · sqlite en memoria")
-    OAS("identity_service_openapi.yaml<br/>contrato de Identity")
     DCK("Dockerfile · docker-compose.yml<br/>§20")
     DOCS("docs/")
 
-    ROOT --> SRC & TST & OAS & DCK & DOCS
+    ROOT --> SRC & TST & DCK & DOCS
 
     classDef bootstrap fill:#c3e7ff,stroke:#494238,stroke-width:2px,color:#3c4747
     classDef health fill:#b6ecf3,stroke:#494238,stroke-width:2px,color:#3c4747
@@ -120,10 +109,10 @@ flowchart LR
     classDef pkg fill:transparent,stroke:#8a857d,stroke-width:1.5px,stroke-dasharray:5 4
     class MAINF bootstrap
     class HLT health
-    class MRES,MAUTH,MUSR,MORG,MBO,MAM,MSES,MRA,MPO,MINT modules
+    class MRES modules
     class CDEC,CDTO,CEXC,CFIL,CGRD,CINT,CIFC,CMAP,CPIP common
     class CFG config
-    class TST,OAS,DCK,DOCS infra
+    class TST,DCK,DOCS infra
     class ROOT,SRC,COM,MODS pkg
     linkStyle default stroke-dasharray:6 4
 ```
@@ -342,69 +331,21 @@ sequenceDiagram
 
 El registro queda en la tabla con `deletedAt`; TypeORM lo excluye de las lecturas siguientes.
 
-## 13. Formas de un módulo: Identity Service
+## 13. Contrato fijado por un OpenAPI externo
 
-Los nueve módulos restantes implementan el contrato de `identity_service_openapi.yaml` en la etapa
-de contrato ([§4.9](architecture/modular-microservice.md#49-cómo-crece-un-módulo)): controllers, DTOs y
-services que devuelven stubs tipados con `TODO(RFn)`. Las carpetas `business/`, `entities/`,
-`mappers/` y `repositories/` existen con `.gitkeep`.
+El template trae un solo módulo, `resource`, con sus convenciones propias. Cuando un proyecto
+implementa un contrato que fija un OpenAPI externo, **manda el contrato**: nombres de clase,
+propiedades (`snake_case` si el contrato las usa), valores de enum y formato de fechas se copian del
+OpenAPI, aunque difieran de `resource`. Un módulo que nace de un contrato arranca en la etapa de
+contrato ([§4.9](architecture/modular-microservice.md#49-cómo-crece-un-módulo)): controllers, DTOs y
+services con stubs tipados, sin persistencia ni reglas.
 
-| Módulo                 | Controllers y ruta base                            | Guard                                       |
-| ---------------------- | -------------------------------------------------- | ------------------------------------------- |
-| `auth`                 | `/auth` (login, SSO, verify-email, password-reset) | `JwtAuthGuard`; todas las rutas `@Public()` |
-| `users`                | `/users` · `/organizations/:id/users`              | `JwtAuthGuard`                              |
-| `organizations`        | `/organizations/:id/transfer-ownership`            | `JwtAuthGuard`                              |
-| `backoffice`           | `/backoffice` · `/backoffice-client-access`        | `JwtAuthGuard`                              |
-| `auth-methods`         | `/auth-methods` · `/users/me/mfa`                  | `JwtAuthGuard`                              |
-| `sessions`             | `/sessions` · `/users/me/sessions`                 | `JwtAuthGuard`                              |
-| `role-assignments`     | `/role-assignments`                                | `JwtAuthGuard`                              |
-| `permission-overrides` | `/permission-overrides`                            | `JwtAuthGuard`                              |
-| `internal`             | `/internal/authorize`                              | ninguno (§13.1)                             |
+`common/dto/error.dto.ts` exporta una clase `Error` que tapa al `Error` nativo: se importa siempre
+con alias (`import { Error as ErrorDto } …`).
 
-Dependencias actuales entre módulos (solo tipos de `dto/`, sin dependencia en tiempo de ejecución,
-[§6.1](architecture/modular-microservice.md#61-dependencias-entre-módulos)):
-
-```mermaid
-flowchart LR
-    USERS("«component»<br/>users")
-    BO("«component»<br/>backoffice")
-    AM("«component»<br/>auth-methods")
-    RA("«component»<br/>role-assignments")
-    SE("«component»<br/>sessions")
-
-    USERS -- "AuthMethodSummary · AuthMethodType" --> AM
-    USERS -- "RoleAssignment · RoleAssignmentStatus" --> RA
-    USERS -- "SessionSummary" --> SE
-    BO -- "User · UserStatus" --> USERS
-
-    classDef modules fill:#efe2c0,stroke:#494238,stroke-width:2px,color:#3c4747
-    class USERS,BO,AM,RA,SE modules
-    linkStyle default stroke-dasharray:6 4
-```
-
-El grafo no tiene ciclos. Cuando estos módulos ganen persistencia, una necesidad de **datos** (no
-de forma) se resuelve importando el módulo y su service exportado, nunca su repository.
-
-### 13.1. Rutas internas
-
-`internal` no lleva `JwtAuthGuard` a propósito: el OpenAPI declara `security: []` y la ruta solo es
-alcanzable por red interna (mTLS a nivel de infraestructura o service mesh). La protección es de
-red, no de aplicación; esta ruta nunca se publica en el API Gateway.
-
-### 13.2. Convenciones heredadas del contrato
-
-Los DTOs de Identity siguen el OpenAPI, no las convenciones de `resource`:
-
-| Aspecto          | `resource`                          | Identity (OpenAPI)                           |
-| ---------------- | ----------------------------------- | -------------------------------------------- |
-| Nombre de clase  | `CreateResourceDto`, `…ResponseDto` | `CreateUserRequest`, `User`, `TokenPair`     |
-| Propiedades      | `camelCase`                         | `snake_case` (`full_name`, `created_at`)     |
-| Valores de enum  | inglés (`ACTIVE`)                   | español (`ACTIVO`, `PENDIENTE_VERIFICACION`) |
-| Fechas en el DTO | `Date`                              | `string` ISO 8601                            |
-
-Cuando el contrato lo fija un OpenAPI externo, manda el contrato. `common/dto/error.dto.ts` exporta
-una clase `Error` que tapa al `Error` nativo: se importa siempre con alias
-(`import { Error as ErrorDto } …`).
+Una ruta interna entre microservicios (`/api/v1/internal/…`) puede no llevar guard cuando la protege
+la red (mTLS o service mesh); en ese caso nunca se publica en el API Gateway. Se organiza por
+capacidad, como cualquier módulo, no en un módulo `internal`.
 
 ## Parte III: capacidades transversales
 
@@ -818,7 +759,7 @@ flowchart LR
     EN{"docs.enabled<br/>NODE_ENV ∈ {dev, qa}<br/>y DOCS_ENABLED ≠ false"}
     SC("«component»<br/>Scalar apiReference<br/>GET /api/docs (ruta exacta)")
     NO("sin docs publicadas")
-    OAS[("identity_service_openapi.yaml<br/>contrato de referencia")]
+    OAS[("OpenAPI externo<br/>contrato de referencia (si existe)")]
 
     DEC & PLG --> SW --> EN
     EN -- "sí" --> SC
@@ -840,8 +781,8 @@ flowchart LR
 (`classValidatorShim`, `introspectComments`); Scalar lo renderiza en `/<API_PREFIX>/<DOCS_PATH>`
 con `server.get` sobre la ruta exacta. No se publica el JSON crudo. Solo en `dev` y `qa`.
 
-Para Identity, `identity_service_openapi.yaml` es el contrato de referencia: el documento que genera
-el código debe coincidir con él en rutas, cuerpos y respuestas.
+Cuando el proyecto implementa un OpenAPI externo, ese archivo es el contrato de referencia: el
+documento que genera el código debe coincidir con él en rutas, cuerpos y respuestas (§13).
 
 ## 20. Empaquetado y despliegue
 
@@ -895,4 +836,3 @@ Estado al 2026-11-03. Cada punto es una diferencia entre este documento y el có
 | `JwtAuthGuard` es un stub que siempre deja pasar y se aplica por controller, no como `APP_GUARD`.               | `common/guards/jwt-auth.guard.ts`     | Ningún endpoint está protegido; `resource` ni siquiera declara el guard.                |
 | Las reglas de capas no las verifica el linter.                                                                  | `eslint.config.mjs`                   | Ver Anexo A.                                                                            |
 | Sin migraciones.                                                                                                | `config/database.config.ts`           | El esquema en `qa`/`prod` se crea por fuera (§16).                                      |
-| El contrato `/internal/authorize` vive en un módulo `internal`, organizado por quién lo usa y no por capacidad. | `src/modules/internal/`               | Contradice el principio 1: los módulos se organizan por capacidad de dominio.           |
