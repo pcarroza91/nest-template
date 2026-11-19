@@ -7,15 +7,20 @@ export class JwtAuthGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    return this.isPublic(context) || this.hasValidToken(context);
+  }
 
-    if (isPublic) {
-      return true;
-    }
+  private isPublic(context: ExecutionContext): boolean {
+    return (
+      this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]) === true
+    );
+  }
 
+  /** Pendiente: validar el JWT (deuda de ref-resource-align, D1). Hoy acepta toda petición. */
+  private hasValidToken(_context: ExecutionContext): boolean {
     return true;
   }
 }

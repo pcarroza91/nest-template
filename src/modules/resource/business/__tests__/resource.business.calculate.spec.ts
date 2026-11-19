@@ -71,7 +71,7 @@ describe('ResourceBusiness · cálculo', () => {
     expect(result.appliedRules).toContain('MIN_AMOUNT_FLOOR = +9.50');
   });
 
-  // TODO(caracterización): Math.round redondea la mitad negativa hacia +infinito (-0,125 -> -0,12)
+  // Defecto caracterizado (deuda de ref-resource-align): Math.round redondea la mitad negativa hacia +infinito (-0,125 -> -0,12)
   it('redondea la mitad negativa hacia cero [defecto]', () => {
     const result = business
       .init(aResource().withStatus(ResourceStatus.Draft).withAmount(2.5).build())

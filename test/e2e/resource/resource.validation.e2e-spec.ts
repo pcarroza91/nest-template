@@ -1,13 +1,16 @@
 import { INestApplication } from '@nestjs/common';
-import request from 'supertest';
 import { createTestApp } from '../../support/create-test-app';
 import { body } from '../../support/envelope';
+import { http, TestHttpClient } from '../../support/http';
+import { RESOURCES } from './resource.e2e-support';
 
 describe('Resource validation (e2e) · robustez de la entrada', () => {
   let app: INestApplication;
+  let api: TestHttpClient;
 
   beforeAll(async () => {
     app = await createTestApp();
+    api = http(app);
   });
 
   afterAll(async () => {
@@ -16,10 +19,7 @@ describe('Resource validation (e2e) · robustez de la entrada', () => {
 
   // E3
   it('rechaza un payload inválido con 400, data null y errores', async () => {
-    const response = await request(app.getHttpServer())
-      .post('/api/v1/resources')
-      .send({ code: 'x', name: 'a' })
-      .expect(400);
+    const response = await api.post(RESOURCES, { code: 'x', name: 'a' }, 400);
 
     const envelope = body(response);
     expect(envelope.success).toBe(false);
@@ -29,19 +29,18 @@ describe('Resource validation (e2e) · robustez de la entrada', () => {
 
   // E4
   it('rechaza un campo no declarado con 400 (forbidNonWhitelisted)', async () => {
-    await request(app.getHttpServer())
-      .post('/api/v1/resources')
-      .send({ code: 'E4-001', name: 'Extra', extra: 'x' })
-      .expect(400);
+    await api.post(RESOURCES, { code: 'E4-001', name: 'Extra', extra: 'x' }, 400);
   });
 
   // E4
   it('amount como string numérico: caracteriza la respuesta actual (@Type(() => Number))', async () => {
-    const response = await request(app.getHttpServer())
-      .post('/api/v1/resources')
-      .send({ code: 'E4-002', name: 'Monto texto', amount: '10' });
+    const response = await api.post(RESOURCES, {
+      code: 'E4-002',
+      name: 'Monto texto',
+      amount: '10',
+    });
 
-    // TODO(caracterización): se registra lo observado en 04-caracterizacion.md
+    // Caracterización: lo observado está registrado en 04-caracterizacion.md.
     expect(response.status).toBe(201);
     expect(body<{ amount: number }>(response).data.amount).toBe(10);
   });

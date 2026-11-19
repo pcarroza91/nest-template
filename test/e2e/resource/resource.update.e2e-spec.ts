@@ -1,16 +1,22 @@
 import { INestApplication } from '@nestjs/common';
-import request from 'supertest';
 import { createTestApp } from '../../support/create-test-app';
-import { body, ResourceData, seedResource } from '../../support/envelope';
+import { body } from '../../support/envelope';
+import { http, HttpResponse, TestHttpClient } from '../../support/http';
+import { ResourceData, RESOURCES, seedResource } from './resource.e2e-support';
 
 describe('Resource update (e2e) · caso de uso, bordes y transición de estados', () => {
   let app: INestApplication;
+  let api: TestHttpClient;
 
-  const patch = (id: string, payload: Record<string, unknown>): request.Test =>
-    request(app.getHttpServer()).patch(`/api/v1/resources/${id}`).send(payload);
+  const patch = (
+    id: string,
+    payload: Record<string, unknown>,
+    status: number,
+  ): Promise<HttpResponse> => api.patch(`${RESOURCES}/${id}`, payload, status);
 
   beforeAll(async () => {
     app = await createTestApp();
+    api = http(app);
   });
 
   afterAll(async () => {
@@ -19,9 +25,9 @@ describe('Resource update (e2e) · caso de uso, bordes y transición de estados'
 
   // E7
   it('actualiza nombre y estado de DRAFT a ACTIVE', async () => {
-    const created = await seedResource(app, { code: 'E7-001', name: 'Original' });
+    const created = await seedResource(api, { code: 'E7-001', name: 'Original' });
 
-    const response = await patch(created.id, { name: 'Actualizado', status: 'ACTIVE' }).expect(200);
+    const response = await patch(created.id, { name: 'Actualizado', status: 'ACTIVE' }, 200);
 
     expect(body<ResourceData>(response).data).toMatchObject({
       name: 'Actualizado',
@@ -31,58 +37,56 @@ describe('Resource update (e2e) · caso de uso, bordes y transición de estados'
 
   // E8
   it.each([[0], [1500.5]])('acepta amount %p como valor válido', async (amount) => {
-    const created = await seedResource(app, {
-      code: `E8-${String(amount).replace('.', '_')}`,
+    const created = await seedResource(api, {
+      code: `E8-${String(amount).replaceAll('.', '_')}`,
       name: 'Monto',
       amount: 10,
     });
 
-    const response = await patch(created.id, { amount }).expect(200);
+    const response = await patch(created.id, { amount }, 200);
 
     expect(body<ResourceData>(response).data.amount).toBe(amount);
   });
 
   // E9
   it('rechaza amount negativo con 400 antes de llegar al business', async () => {
-    const created = await seedResource(app, { code: 'E9-001', name: 'Negativo' });
+    const created = await seedResource(api, { code: 'E9-001', name: 'Negativo' });
 
-    await patch(created.id, { amount: -1 }).expect(400);
+    await patch(created.id, { amount: -1 }, 400);
   });
 
   // E10
   it('rechaza la transición ACTIVE a DRAFT con 422 BUSINESS_RULE_VIOLATION', async () => {
-    const created = await seedResource(app, { code: 'E10-001', name: 'Activo', status: 'ACTIVE' });
+    const created = await seedResource(api, { code: 'E10-001', name: 'Activo', status: 'ACTIVE' });
 
-    const response = await patch(created.id, { status: 'DRAFT' }).expect(422);
+    const response = await patch(created.id, { status: 'DRAFT' }, 422);
 
     expect(body(response).errors?.[0].code).toBe('BUSINESS_RULE_VIOLATION');
   });
 
   // E11
   it('rechaza cualquier PATCH sobre un recurso SUSPENDED con 422, incluso reactivarlo', async () => {
-    const created = await seedResource(app, {
+    const created = await seedResource(api, {
       code: 'E11-001',
       name: 'Suspendido',
       status: 'SUSPENDED',
     });
 
-    // TODO(caracterización): defecto, reactivar un SUSPENDED es inalcanzable
-    const response = await patch(created.id, { status: 'ACTIVE' }).expect(422);
+    // Defecto caracterizado (deuda de ref-resource-align): reactivar un SUSPENDED es inalcanzable.
+    const response = await patch(created.id, { status: 'ACTIVE' }, 422);
 
     expect(body(response).errors?.[0].code).toBe('BUSINESS_RULE_VIOLATION');
   });
 
   // E12
   it('responde 404 ENTITY_NOT_FOUND con un id inexistente', async () => {
-    const response = await patch('3f1a2b4c-0000-4000-8000-0000000000ff', { name: 'Nada' }).expect(
-      404,
-    );
+    const response = await patch('3f1a2b4c-0000-4000-8000-0000000000ff', { name: 'Nada' }, 404);
 
     expect(body(response).errors?.[0].code).toBe('ENTITY_NOT_FOUND');
   });
 
   // E12
   it('responde 400 con un id que no es UUID', async () => {
-    await patch('no-es-uuid', { name: 'Nada' }).expect(400);
+    await patch('no-es-uuid', { name: 'Nada' }, 400);
   });
 });

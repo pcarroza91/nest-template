@@ -21,7 +21,7 @@ export class PaginatedResultDto<T> {
 
   map<U>(fn: (item: T, index: number) => U): PaginatedResultDto<U> {
     const mapped = new PaginatedResultDto<U>(
-      this.items.map(fn),
+      this.items.map((item, index) => fn(item, index)),
       this.meta.totalItems,
       this.meta.page,
       this.meta.limit,

@@ -1,5 +1,4 @@
-import { INestApplication } from '@nestjs/common';
-import request from 'supertest';
+import { HttpResponse } from './http';
 
 export interface Envelope<T = unknown> {
   success: boolean;
@@ -14,28 +13,6 @@ export interface Envelope<T = unknown> {
   };
 }
 
-export interface ResourceData {
-  id: string;
-  code: string;
-  name: string;
-  description: string | null;
-  amount: number;
-  status: string;
-}
-
-export function body<T = unknown>(response: request.Response): Envelope<T> {
+export function body<T = unknown>(response: HttpResponse): Envelope<T> {
   return response.body as Envelope<T>;
-}
-
-/** Crea un recurso vía HTTP y devuelve su data. */
-export async function seedResource(
-  app: INestApplication,
-  payload: Record<string, unknown>,
-): Promise<ResourceData> {
-  const response = await request(app.getHttpServer())
-    .post('/api/v1/resources')
-    .send(payload)
-    .expect(201);
-
-  return body<ResourceData>(response).data;
 }

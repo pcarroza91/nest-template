@@ -100,6 +100,8 @@ Según `docs/testing/test-design.md` §13 (TD-R20):
 
 - Un spec que supera ~300 líneas se divide por comportamiento.
 - Los datos salen de builders, nunca de literales de entidad repetidos.
+- Los e2e usan `http(app)` de `test/support/http.ts` (`api.get(url, 200)`): nunca `await` directo sobre
+  supertest (Sonar S4123). Las semillas del recurso van en `test/e2e/<x>/<x>.e2e-support.ts`.
 - El código de producción nunca importa `__tests__/` ni `testing/` (`arch:check` lo verifica).
 - Si un módulo existente todavía tiene specs junto al archivo, los nuevos siguen la estructura de la
   §13 y la migración de los anteriores se registra como deuda, salvo que el pedido sea un refactor.

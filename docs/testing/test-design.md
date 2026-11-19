@@ -555,14 +555,20 @@ test/
 │   └── <recurso>/
 │       ├── <recurso>.create.e2e-spec.ts
 │       ├── <recurso>.list.e2e-spec.ts
-│       └── <recurso>.validation.e2e-spec.ts    # robustez del borde HTTP (TD-R07)
+│       ├── <recurso>.validation.e2e-spec.ts    # robustez del borde HTTP (TD-R07)
+│       └── <recurso>.e2e-support.ts            # datos y semillas propios del recurso
 ├── support/
 │   ├── create-test-app.ts                      # arma la app como main.ts, una sola vez
 │   ├── test-env.ts                             # entorno con SQLite en memoria
-│   └── envelope.ts                             # expectSuccess / expectError del sobre
+│   ├── http.ts                                 # http(app).get/post/patch/delete(url, …, status)
+│   └── envelope.ts                             # tipo del sobre y body<T>(response)
 ├── jest-e2e.json
 └── jest-int.json
 ```
+
+Los e2e llaman a la API con `http(app)`, que verifica el código y devuelve una `Promise` real. No se
+hace `await` sobre el `Test` de supertest: es solo _thenable_ (Sonar S4123). Lo específico de un
+recurso (su tipo de respuesta, sus semillas) va en `<recurso>.e2e-support.ts`, no en `test/support/`.
 
 ### 13.4. Convenciones
 

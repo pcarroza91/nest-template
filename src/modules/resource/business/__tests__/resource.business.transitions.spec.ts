@@ -42,7 +42,7 @@ describe('ResourceBusiness · transición de estados', () => {
     expect(resource.status).toBe(from);
   });
 
-  // TODO(caracterización): CLOSED -> CLOSED pasa aunque CLOSED es terminal
+  // Defecto caracterizado (deuda de ref-resource-align): CLOSED -> CLOSED pasa aunque CLOSED es terminal
   it.each(SELF_TRANSITIONS)(
     'acepta la auto-transición %s -> %s [defecto en CLOSED]',
     (from, to) => {
