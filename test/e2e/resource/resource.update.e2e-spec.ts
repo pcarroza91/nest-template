@@ -61,6 +61,13 @@ describe('Resource update (e2e) · caso de uso, bordes y transición de estados'
     expect(body<ResourceData>(response).data.description).toBeNull();
   });
 
+  // E9 · robustez: null solo se admite donde el contrato lo declara (description)
+  it.each([['name'], ['amount'], ['status']])('rechaza %s null con 400', async (field) => {
+    const created = await seedResource(api, { code: `E9-NULL-${field}`, name: 'Nulo' });
+
+    await patch(created.id, { [field]: null }, 400);
+  });
+
   // E9
   it('rechaza amount negativo con 400 antes de llegar al business', async () => {
     const created = await seedResource(api, { code: 'E9-001', name: 'Negativo' });

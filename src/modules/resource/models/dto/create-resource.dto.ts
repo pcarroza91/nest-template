@@ -8,6 +8,7 @@ import {
   Matches,
   Min,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 import { ResourceStatus } from '../enums/resource-status.enum';
 
@@ -28,13 +29,14 @@ export class CreateResourceDto {
   @MaxLength(500)
   description?: string;
 
-  @IsOptional()
+  // Puede faltar, pero no ser null (@IsOptional dejaría pasar null hasta la base).
+  @ValidateIf((_, value) => value !== undefined)
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   amount?: number;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsEnum(ResourceStatus)
   status?: ResourceStatus;
 }

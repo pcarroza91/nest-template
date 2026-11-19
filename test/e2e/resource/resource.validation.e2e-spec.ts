@@ -27,6 +27,11 @@ describe('Resource validation (e2e) · robustez de la entrada', () => {
     expect(envelope.errors?.length).toBeGreaterThan(0);
   });
 
+  // E3 · robustez: amount y status pueden faltar, pero no ser null
+  it.each([['amount'], ['status']])('rechaza %s null al crear con 400', async (field) => {
+    await api.post(RESOURCES, { code: `E3-NULL-${field}`, name: 'Nulo', [field]: null }, 400);
+  });
+
   // E4
   it('rechaza un campo no declarado con 400 (forbidNonWhitelisted)', async () => {
     await api.post(RESOURCES, { code: 'E4-001', name: 'Extra', extra: 'x' }, 400);
