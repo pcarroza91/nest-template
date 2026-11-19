@@ -90,17 +90,32 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
       const { message: rawMessage, error } = payload as {
         message?: string | string[];
-        error?: string;
+        error?: unknown;
       };
 
+      // Terminus (y cualquier HttpException con un objeto como `error`) manda un mapa
+      // dependencia → estado: un error por dependencia, con su nombre en `field`.
+      if (isRecord(error)) {
+        return {
+          status,
+          message: exception.message,
+          errors: Object.entries(error).map(([field, detail]) => ({
+            code: exception.name,
+            field,
+            message: describeDetail(detail),
+          })),
+        };
+      }
+
+      const code = typeof error === 'string' ? error : undefined;
       const messages = Array.isArray(rawMessage)
         ? rawMessage
-        : [rawMessage ?? error ?? exception.message];
+        : [rawMessage ?? code ?? exception.message];
 
       return {
         status,
-        message: error ?? exception.message,
-        errors: messages.map((m) => ({ code: error ?? exception.name, message: m })),
+        message: code ?? exception.message,
+        errors: messages.map((m) => ({ code: code ?? exception.name, message: m })),
       };
     }
 
@@ -143,4 +158,16 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   private clientDetail(detail: string): string {
     return this.exposeInternals ? detail : OPAQUE_SERVER_ERROR;
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function describeDetail(detail: unknown): string {
+  if (isRecord(detail)) {
+    if (typeof detail.message === 'string') return detail.message;
+    if (typeof detail.status === 'string') return detail.status;
+  }
+  return 'no disponible';
 }
