@@ -48,6 +48,19 @@ describe('Resource update (e2e) · caso de uso, bordes y transición de estados'
     expect(body<ResourceData>(response).data.amount).toBe(amount);
   });
 
+  // E8 · description admite null y la borra (contrato: type [string, null])
+  it('acepta description null y la deja en null', async () => {
+    const created = await seedResource(api, {
+      code: 'E8-NULL',
+      name: 'Con descripción',
+      description: 'algo',
+    });
+
+    const response = await patch(created.id, { description: null }, 200);
+
+    expect(body<ResourceData>(response).data.description).toBeNull();
+  });
+
   // E9
   it('rechaza amount negativo con 400 antes de llegar al business', async () => {
     const created = await seedResource(api, { code: 'E9-001', name: 'Negativo' });

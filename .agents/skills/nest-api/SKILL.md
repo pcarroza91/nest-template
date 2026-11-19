@@ -2,8 +2,8 @@
 name: nest-api
 description: >
   Use when hay que crear o modificar endpoints en un backend NestJS modular (ms- o mm-): controllers
-  delgados que validan con DTOs y pipes, documentan con Swagger (ApiStandardResponse,
-  ApiPaginatedResponse), fijan el mensaje con ResponseMessage, aplican guards y Public, respetan el
+  delgados que validan con DTOs y pipes, declaran cada operación en openapi/openapi.yaml, fijan el
+  mensaje con ResponseMessage, aplican guards y Public, respetan el
   versionado (/api/v1, o /api/<dominio>/v1 en mm) y delegan en el service sin armar el sobre ni
   capturar excepciones.
 ---
@@ -22,15 +22,16 @@ Exponer el módulo por HTTP con un contrato exacto y documentado, sin lógica en
 
 ### NEST_API-01
 
-El controller declara rutas, valida la entrada con DTOs y pipes, documenta y delega en el service de
+El controller declara rutas, valida la entrada con DTOs y pipes y delega en el service de
 su módulo, el único que inyecta (MS-R06). Devuelve el dato plano: el sobre lo arma el interceptor
 global y los errores el filtro global (MS-R16).
 
 ### NEST_API-02
 
-Cada endpoint lleva `@ApiOperation`, `@ApiParam` para cada parámetro de ruta y la respuesta
-documentada con `@ApiStandardResponse(Dto, status?)` o `@ApiPaginatedResponse(Dto)` de
-`src/common/decorators/`. Las escrituras llevan `@ResponseMessage('…')`.
+Cada endpoint se declara en `openapi/openapi.yaml` en el mismo incremento: operación, parámetros de
+ruta y query, respuesta con el sobre real (`ApiSuccess` o `ApiPaginated`) y errores (4xx y 500). El
+controller no lleva decoradores de documentación (`@ApiTags`, `@ApiOperation`, `@ApiParam`,
+`@ApiStandardResponse`, `@ApiPaginatedResponse`). Las escrituras llevan `@ResponseMessage('…')`.
 
 ### NEST_API-03
 
@@ -63,28 +64,24 @@ Si un OpenAPI del repo fija rutas, nombres o códigos, manda el contrato.
 | Aspecto      | ms                                                            | mm                                                                                                                                               |
 | ------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Prefijo      | `/api/v1/<xs>` (prefijo global y versionado URI de `main.ts`) | `/api/<d>/v1/<xs>` con `RouterModule.register([{ path: '<d>/v1', children: [...] }])` en el módulo del dominio, sin `enableVersioning` (MM §9.6) |
+| Contrato     | `openapi/openapi.yaml`, único                                 | Un YAML por dominio (`openapi/<d>.yaml`), con rutas `/api/<d>/v1/…`                                                                              |
 | Exposición   | Los endpoints del módulo                                      | Igual: los módulos exponen sus propios endpoints, nunca a través de `public/` ni de un orquestador (AR-02)                                       |
 | Autorización | Guard + alcance en el service                                 | Además, el service que implementa un contrato aplica el alcance con la identidad del contexto (AR-11)                                            |
 
 ## Plantilla
 
 ```ts
-@ApiTags('enrollments')
 @Controller('enrollments')
 export class EnrollmentController {
   constructor(private readonly service: EnrollmentService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Inscribe a un estudiante en un curso' })
-  @ApiStandardResponse(EnrollmentResponseDto, HttpStatus.CREATED, 'Inscripción creada')
   @ResponseMessage('Inscripción creada correctamente')
   create(@Body() dto: CreateEnrollmentDto): Promise<EnrollmentResponseDto> {
     return this.service.create(dto);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Lista inscripciones' })
-  @ApiPaginatedResponse(EnrollmentResponseDto)
   findAll(
     @Query() query: FindEnrollmentsQueryDto,
   ): Promise<PaginatedResultDto<EnrollmentResponseDto>> {
@@ -93,8 +90,6 @@ export class EnrollmentController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Anula una inscripción' })
-  @ApiParam({ name: 'id', format: 'uuid' })
   remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.service.remove(id);
   }
@@ -108,13 +103,16 @@ export class EnrollmentController {
 1. Tomar las rutas del plan o del OpenAPI.
 2. Verificar que existan los DTOs (`nest-models`) y los métodos del service.
 3. Escribir el controller; registrarlo en el `*.module.ts`.
-4. Probar con un e2e por endpoint: ruta, 400 de validación, sobre y código (`nest-testing`).
-5. Revisar la documentación en `/api/docs` si el entorno lo permite.
+4. Actualizar `openapi/openapi.yaml` en el mismo cambio: la operación, sus parámetros, la respuesta con
+   el sobre (`ApiSuccess` o `ApiPaginated`) y los errores de la ruta (400, 404, 409… según aplique).
+5. Probar con un e2e por endpoint: ruta, 400 de validación, sobre y código (`nest-testing`). `pnpm test:e2e`
+   verifica además el contrato: rutas contra `paths` y cada respuesta contra su esquema.
+6. Revisar `/api/docs` en dev si hace falta ver la documentación renderizada.
 
 ## Criterios de aceptación
 
 - El controller solo inyecta el service de su módulo y no tiene `try/catch` ni lógica.
-- Cada endpoint está documentado con su DTO de respuesta real.
+- Cada endpoint está declarado en `openapi/openapi.yaml` y el test de contrato lo verifica.
 - Los códigos HTTP coinciden con la documentación y el e2e.
 - Ningún `@Public()` sin motivo en el plan.
 

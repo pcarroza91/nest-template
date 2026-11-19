@@ -1,7 +1,6 @@
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory, Reflector } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { apiReference } from '@scalar/nestjs-api-reference';
 import { Express, RequestHandler } from 'express';
 import helmet from 'helmet';
@@ -9,6 +8,7 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { loadOpenApiDocument } from './config/openapi';
 
 const SCALAR_CDN = 'https://cdn.jsdelivr.net';
 
@@ -60,15 +60,7 @@ async function bootstrap(): Promise<void> {
     const docsPath = `/${apiPrefix}/${config.get<string>('docs.path', 'docs')}`;
     const server = app.getHttpAdapter().getInstance() as Express;
 
-    const document = SwaggerModule.createDocument(
-      app,
-      new DocumentBuilder()
-        .setTitle(config.get<string>('app.name', 'ms-template'))
-        .setDescription('API del microservicio')
-        .setVersion('1.0')
-        .addBearerAuth()
-        .build(),
-    );
+    const document = loadOpenApiDocument();
 
     server.get(
       docsPath,

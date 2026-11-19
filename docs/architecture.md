@@ -9,8 +9,9 @@ Cada sección indica el lineamiento que aplica; la notación de los diagramas es
 ## 10. Stack y mapa del repositorio
 
 NestJS 11 sobre Express, TypeORM 0.3, TypeScript 5 (`strictNullChecks`, `noImplicitAny`),
-`class-validator`/`class-transformer`, pino (`nestjs-pino`), `@nestjs/terminus`, `@nestjs/swagger`
-para generar OpenAPI y Scalar para renderizarlo. Node ≥ 22, pnpm 11. Aplica las capas de la
+`class-validator`/`class-transformer`, pino (`nestjs-pino`), `@nestjs/terminus`. El contrato HTTP es
+`openapi/openapi.yaml` (OpenAPI 3.1, escrito a mano) y Scalar lo renderiza en `/api/docs`. Node ≥ 22,
+pnpm 11. Aplica las capas de la
 [§3](architecture/modular-microservice.md#3-capas).
 
 ```mermaid
@@ -26,7 +27,7 @@ flowchart TB
     subgraph COMMON["«package» src/common"]
         RESP("«component»<br/>interceptors · filters<br/>sobre ApiResponse")
         EXC("«component»<br/>exceptions<br/>domain-exceptions")
-        DTO("«component»<br/>dto · interfaces<br/>paginación · Ack · Error")
+        DTO("«component»<br/>dto · interfaces<br/>paginación")
         SEC("«component»<br/>guards · decorators<br/>JwtAuthGuard · @Public")
     end
     subgraph CONFIG["«package» src/config"]
@@ -97,8 +98,9 @@ flowchart LR
     TST("test/<br/>e2e · sqlite en memoria")
     DCK("Dockerfile · docker-compose.yml<br/>§20")
     DOCS("docs/")
+    OAPI("openapi/<br/>openapi.yaml · contrato 3.1")
 
-    ROOT --> SRC & TST & DCK & DOCS
+    ROOT --> SRC & TST & DCK & DOCS & OAPI
 
     classDef bootstrap fill:#c3e7ff,stroke:#494238,stroke-width:2px,color:#3c4747
     classDef health fill:#b6ecf3,stroke:#494238,stroke-width:2px,color:#3c4747
@@ -106,6 +108,7 @@ flowchart LR
     classDef common fill:#beecdd,stroke:#494238,stroke-width:2px,color:#3c4747
     classDef config fill:#d5e8c8,stroke:#494238,stroke-width:2px,color:#3c4747
     classDef infra fill:#ded6ce,stroke:#494238,stroke-width:2px,color:#3c4747
+    classDef public fill:#e0e0ff,stroke:#494238,stroke-width:2px,color:#3c4747
     classDef pkg fill:transparent,stroke:#8a857d,stroke-width:1.5px,stroke-dasharray:5 4
     class MAINF bootstrap
     class HLT health
@@ -113,6 +116,7 @@ flowchart LR
     class CDEC,CDTO,CEXC,CFIL,CGRD,CINT,CIFC,CMAP,CPIP common
     class CFG config
     class TST,DCK,DOCS infra
+    class OAPI public
     class ROOT,SRC,COM,MODS pkg
     linkStyle default stroke-dasharray:6 4
 ```
@@ -371,8 +375,8 @@ OpenAPI, aunque difieran de `resource`. Un módulo que nace de un contrato arran
 contrato ([§4.9](architecture/modular-microservice.md#49-cómo-crece-un-módulo)): controllers, DTOs y
 services con stubs tipados, sin persistencia ni reglas.
 
-`common/dto/error.dto.ts` exporta una clase `Error` que tapa al `Error` nativo: se importa siempre
-con alias (`import { Error as ErrorDto } …`).
+El contrato propio de este template vive en `openapi/openapi.yaml`, no en clases de `common/`: el
+sobre de éxito y de error, los esquemas y los códigos de cada ruta están en ese archivo.
 
 Una ruta interna entre microservicios (`/api/v1/internal/…`) puede no llevar guard cuando la protege
 la red (mTLS o service mesh); en ese caso nunca se publica en el API Gateway. Se organiza por
@@ -606,8 +610,8 @@ classDiagram
 Una excepción nueva extiende `DomainException` en `domain-exceptions.ts` **y** se registra en
 `DOMAIN_EXCEPTION_STATUS`; si no, cae en 400 por defecto.
 
-Documentación del sobre en OpenAPI: `@ApiStandardResponse(Dto, status, descripción)` y
-`@ApiPaginatedResponse(Dto)`. El mensaje se personaliza con `@ResponseMessage('…')`.
+El sobre se documenta una vez en `openapi/openapi.yaml` (`ApiSuccess`, `ApiPaginated`, `ApiError`),
+no por endpoint en el código. El mensaje se personaliza con `@ResponseMessage('…')`.
 
 `ValidationPipe` global: `whitelist`, `forbidNonWhitelisted`, `transform`, sin conversión
 implícita. Un campo no declarado en el DTO es un 400.
@@ -783,38 +787,54 @@ flowchart LR
 
 ## 19. Documentación de la API
 
+El contrato va primero: `openapi/openapi.yaml` (OpenAPI 3.1, escrito a mano) describe cada operación,
+sus parámetros, sus esquemas y sus errores. El código no lleva decoradores de documentación.
+`src/config/openapi.ts` carga el YAML y Scalar (`apiReference`) lo muestra.
+
 ```mermaid
 flowchart LR
-    DEC("decoradores<br/>@ApiProperty · @ApiOperation<br/>@ApiStandardResponse · @ApiPaginatedResponse")
-    PLG("plugin de nest-cli.json<br/>classValidatorShim · introspectComments")
-    SW("«component»<br/>@nestjs/swagger<br/>SwaggerModule.createDocument")
+    YAML("«package» openapi/openapi.yaml<br/>OpenAPI 3.1 · escrito a mano")
+    CFG("«component»<br/>config/openapi.ts<br/>loadOpenApiDocument()")
+    CTRL("«component»<br/>controllers<br/>rutas y respuestas")
     EN{"docs.enabled<br/>NODE_ENV ∈ {dev, qa}<br/>y DOCS_ENABLED ≠ false"}
     SC("«component»<br/>Scalar apiReference<br/>GET /api/docs (ruta exacta)")
     NO("sin docs publicadas")
-    OAS[("OpenAPI externo<br/>contrato de referencia (si existe)")]
+    E2E("«component»<br/>test:e2e<br/>respuestas y rutas contra el YAML")
+    OAS("OpenAPI externo<br/>contrato de referencia (si existe)")
 
-    DEC & PLG --> SW --> EN
+    YAML --> CFG --> EN
     EN -- "sí" --> SC
     EN -- "no" --> NO
-    SW -. "debe coincidir" .- OAS
+    YAML -- "contrato" --> E2E
+    CTRL -- "responde" --> E2E
+    OAS -. "debe coincidir" .-> YAML
 
     classDef bootstrap fill:#c3e7ff,stroke:#494238,stroke-width:2px,color:#3c4747
+    classDef public fill:#e0e0ff,stroke:#494238,stroke-width:2px,color:#3c4747
+    classDef config fill:#d5e8c8,stroke:#494238,stroke-width:2px,color:#3c4747
+    classDef controller fill:#9cceff,stroke:#494238,stroke-width:2px,color:#3c4747
+    classDef infra fill:#ded6ce,stroke:#494238,stroke-width:2px,color:#3c4747
     classDef external fill:#ffd9cb,stroke:#494238,stroke-width:2px,color:#3c4747
-    classDef models fill:#ffb6b3,stroke:#494238,stroke-width:2px,color:#3c4747
     classDef decision fill:#eeeae4,stroke:#494238,stroke-width:2px,color:#3c4747
-    class PLG,SW,NO,SC bootstrap
+    class YAML public
+    class CFG config
+    class CTRL controller
+    class SC,NO bootstrap
+    class E2E infra
     class OAS external
-    class DEC models
     class EN decision
     linkStyle default stroke-dasharray:6 4
 ```
 
-`@nestjs/swagger` genera el documento desde los decoradores y el plugin de `nest-cli.json`
-(`classValidatorShim`, `introspectComments`); Scalar lo renderiza en `/<API_PREFIX>/<DOCS_PATH>`
-con `server.get` sobre la ruta exacta. No se publica el JSON crudo. Solo en `dev` y `qa`.
+Scalar lo renderiza en `/<API_PREFIX>/<DOCS_PATH>` con `get` sobre la ruta exacta. No se publica el
+JSON crudo. Solo en `dev` y `qa`.
 
-Cuando el proyecto implementa un OpenAPI externo, ese archivo es el contrato de referencia: el
-documento que genera el código debe coincidir con él en rutas, cuerpos y respuestas (§13).
+`pnpm test:e2e` verifica el contrato en cada ejecución: cada respuesta cumple el esquema de su ruta,
+método y código; las rutas de Nest coinciden con los `paths` del YAML en ambos sentidos; y el YAML es
+un OpenAPI 3.1 válido. Un endpoint sin entrada en el YAML hace fallar el test.
+
+Cuando el proyecto implementa un OpenAPI externo, ese archivo es el contrato de referencia (§13):
+`openapi/openapi.yaml` debe coincidir con él en rutas, cuerpos y respuestas.
 
 ## 20. Empaquetado y despliegue
 
@@ -851,7 +871,7 @@ flowchart LR
 | `pnpm test`                      | Unitarios: business, service, config.                                   |
 | `pnpm test:int`                  | Integración: repositories contra sqlite en memoria (`*.int-spec.ts`).   |
 | `pnpm test:cov`                  | Cobertura por ramas de las piezas unitarias (business, libs, mappers, services); umbral global y por pieza en `jest.config.js`. |
-| `pnpm test:e2e`                  | E2E contra sqlite en memoria: sobre, errores, paginación, portabilidad. |
+| `pnpm test:e2e`                  | E2E contra sqlite en memoria: sobre, errores, paginación, portabilidad y contrato OpenAPI (respuestas y rutas contra `openapi/openapi.yaml`). |
 | `pnpm test:mutation`             | Mutación (StrykerJS) de business y libs; ruptura por debajo de 80 % (TD-R12). |
 | `pnpm arch:check`                | Reglas MS-Rnn sobre el grafo de imports (dependency-cruiser), lint de arquitectura y manifiesto. |
 | `pnpm install --frozen-lockfile` | Lockfile sincronizado con `package.json`.                               |

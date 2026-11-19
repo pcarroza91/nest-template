@@ -15,6 +15,11 @@ describe('Health (e2e) · caso de uso', () => {
     await app?.close();
   });
 
+  // E17 · el cuerpo se valida contra HealthCheckResult del contrato
+  it('responde /health 200 con el estado de la base y la memoria', async () => {
+    await api.get('/health', 200);
+  });
+
   // E17
   it('responde liveness 200 fuera del prefijo y sin versión', async () => {
     await api.get('/health/liveness', 200);

@@ -40,6 +40,7 @@ RUN apk add --no-cache tini && addgroup -S app && adduser -S app -G app
 COPY --from=prod-deps --chown=app:app /app/node_modules ./node_modules
 COPY --from=builder --chown=app:app /app/dist ./dist
 COPY --chown=app:app package.json ./package.json
+COPY --chown=app:app openapi ./openapi
 
 USER app
 

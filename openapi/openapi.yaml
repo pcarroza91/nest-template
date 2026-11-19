@@ -1,0 +1,541 @@
+openapi: 3.1.0
+info:
+  title: ms-template API
+  version: 1.0.0
+  description: >-
+    Contrato de la API. Fuente de verdad: lo que el código hace debe coincidir con este documento
+    (los e2e validan cada respuesta contra estos esquemas y las rutas contra `paths`).
+
+
+    Toda respuesta, de éxito o de error, viaja en un sobre común (`ApiSuccess` / `ApiError`). Las
+    rutas `/health` quedan fuera del prefijo `/api` y sin versión.
+servers:
+  - url: /
+tags:
+  - name: resources
+    description: Recurso de ejemplo
+  - name: health
+    description: Sondas de salud
+security:
+  - bearer: []
+paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: healthCheck
+      summary: Estado del servicio y sus dependencias
+      security: []
+      responses:
+        '200':
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/HealthCheckResult'
+        '503':
+          description: Alguna dependencia no responde
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /health/liveness:
+    get:
+      tags: [health]
+      operationId: healthLiveness
+      summary: Liveness probe (no toca dependencias)
+      security: []
+      responses:
+        '200':
+          description: El proceso está vivo
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/Liveness'
+  /api/v1/resources:
+    post:
+      tags: [resources]
+      operationId: createResource
+      summary: Crea un recurso
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateResource'
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/ResourceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    get:
+      tags: [resources]
+      operationId: listResources
+      summary: Lista recursos con filtros y paginación
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Número de página (1-based)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Cantidad de registros por página
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: search
+          in: query
+          required: false
+          description: Búsqueda parcial por código o nombre
+          schema:
+            type: string
+            maxLength: 150
+        - name: status
+          in: query
+          required: false
+          description: Filtra por estado
+          schema:
+            $ref: '#/components/schemas/ResourceStatus'
+        - name: minAmount
+          in: query
+          required: false
+          description: Monto mínimo
+          schema:
+            type: number
+            minimum: 0
+        - name: sortBy
+          in: query
+          required: false
+          description: Campo de ordenamiento
+          schema:
+            type: string
+            enum: [createdAt, name, amount, code]
+            default: createdAt
+        - name: sortOrder
+          in: query
+          required: false
+          description: Sentido del ordenamiento (se acepta en minúsculas)
+          schema:
+            type: string
+            enum: [ASC, DESC]
+            default: DESC
+      responses:
+        '200':
+          description: Página de recursos
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiPaginated'
+                  - properties:
+                      data:
+                        items:
+                          $ref: '#/components/schemas/ResourceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/resources/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [resources]
+      operationId: getResource
+      summary: Obtiene un recurso por id
+      responses:
+        '200':
+          description: Recurso encontrado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/ResourceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags: [resources]
+      operationId: updateResource
+      summary: Actualiza un recurso
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateResource'
+      responses:
+        '200':
+          description: Recurso actualizado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/ResourceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [resources]
+      operationId: removeResource
+      summary: Elimina (soft delete) un recurso
+      responses:
+        '204':
+          description: Recurso eliminado (sin cuerpo)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/resources/{id}/calculation:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [resources]
+      operationId: calculateResource
+      summary: Ejecuta las reglas de negocio sobre el recurso
+      responses:
+        '200':
+          description: Cálculo del recurso
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/ResourceCalculation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      description: Identificador del recurso
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Validación de la entrada fallida (cuerpo, query o id de ruta)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotFound:
+      description: El recurso no existe (ENTITY_NOT_FOUND)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Conflict:
+      description: El recurso ya existe (DUPLICATE_ENTITY)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    UnprocessableEntity:
+      description: Regla de negocio violada (BUSINESS_RULE_VIOLATION)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    InternalServerError:
+      description: Error interno
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    ResourceStatus:
+      type: string
+      enum: [DRAFT, ACTIVE, SUSPENDED, CLOSED]
+    CreateResource:
+      type: object
+      additionalProperties: false
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: '^[A-Za-z0-9-_]+$'
+          description: Código único del recurso
+          example: RES-001
+        name:
+          type: string
+          minLength: 3
+          maxLength: 150
+          description: Nombre del recurso
+          example: Subvención habitacional
+        description:
+          type: [string, 'null']
+          maxLength: 500
+          description: Descripción libre; null la borra
+        amount:
+          type: number
+          minimum: 0
+          default: 0
+          description: Monto asociado (hasta 2 decimales)
+          example: 1500000
+        status:
+          $ref: '#/components/schemas/ResourceStatus'
+          default: DRAFT
+    UpdateResource:
+      type: object
+      additionalProperties: false
+      description: Todos los campos son opcionales; el código no se puede modificar.
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 150
+          description: Nombre del recurso
+          example: Subvención habitacional
+        description:
+          type: [string, 'null']
+          maxLength: 500
+          description: Descripción libre; null la borra
+        amount:
+          type: number
+          minimum: 0
+          description: Monto asociado (hasta 2 decimales)
+          example: 1500000
+        status:
+          $ref: '#/components/schemas/ResourceStatus'
+    ResourceResponse:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, description, amount, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          example: RES-001
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        amount:
+          type: number
+          example: 1500000
+        status:
+          $ref: '#/components/schemas/ResourceStatus'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ResourceCalculation:
+      type: object
+      additionalProperties: false
+      required: [resource, baseAmount, adjustments, total, appliedRules]
+      properties:
+        resource:
+          $ref: '#/components/schemas/ResourceResponse'
+        baseAmount:
+          type: number
+          description: Monto base antes de ajustes
+          example: 1500000
+        adjustments:
+          type: number
+          description: Ajustes aplicados por reglas de negocio
+          example: -75000
+        total:
+          type: number
+          description: Monto final
+          example: 1425000
+        appliedRules:
+          type: array
+          description: Trazabilidad de las reglas aplicadas
+          items:
+            type: string
+    PaginationMeta:
+      type: object
+      additionalProperties: false
+      required: [page, limit, totalItems, totalPages, hasNextPage, hasPreviousPage]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        hasNextPage:
+          type: boolean
+        hasPreviousPage:
+          type: boolean
+    ResponseMeta:
+      type: object
+      additionalProperties: false
+      required: [timestamp, path]
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        path:
+          type: string
+          description: URL de la petición, con query
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+    ApiSuccess:
+      type: object
+      description: Sobre de toda respuesta de éxito con cuerpo. `data` se acota en cada operación.
+      additionalProperties: false
+      required: [success, statusCode, message, data, meta, errors]
+      properties:
+        success:
+          const: true
+        statusCode:
+          type: integer
+          minimum: 200
+          maximum: 299
+        message:
+          type: string
+        data: {}
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+        errors:
+          type: 'null'
+    ApiPaginated:
+      description: Sobre de un listado paginado; `data` es la página y `meta.pagination` va presente.
+      allOf:
+        - $ref: '#/components/schemas/ApiSuccess'
+        - properties:
+            data:
+              type: array
+            meta:
+              required: [pagination]
+    ApiErrorItem:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Código de dominio (BUSINESS_RULE_VIOLATION…) o nombre HTTP (Bad Request)
+        message:
+          type: string
+        field:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+    ApiError:
+      type: object
+      description: Sobre de toda respuesta de error, armado por el filtro global.
+      additionalProperties: false
+      required: [success, statusCode, message, data, meta, errors]
+      properties:
+        success:
+          const: false
+        statusCode:
+          type: integer
+          minimum: 400
+          maximum: 599
+        message:
+          type: string
+        data:
+          type: 'null'
+        meta:
+          type: object
+          additionalProperties: false
+          required: [timestamp, path]
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+            path:
+              type: string
+        errors:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ApiErrorItem'
+    Liveness:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: ok
+    HealthCheckResult:
+      type: object
+      description: Resultado de terminus; `info`, `error` y `details` tienen forma variable.
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [error, ok, shutting_down]
+        info:
+          type: [object, 'null']
+          additionalProperties: true
+        error:
+          type: [object, 'null']
+          additionalProperties: true
+        details:
+          type: object
+          additionalProperties: true

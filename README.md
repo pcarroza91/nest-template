@@ -265,10 +265,11 @@ Cómo se consigue, porque por defecto pino-http es mucho más ruidoso:
 
 ## Documentación de la API
 
-La UI es **Scalar** (`@scalar/nestjs-api-reference`), no Swagger UI. La distinción importa:
+El contrato va primero: [`openapi/openapi.yaml`](openapi/openapi.yaml) es un OpenAPI 3.1 escrito a mano. Describe cada operación, sus parámetros, sus esquemas y sus errores. El código no lleva decoradores de documentación.
 
-- `@nestjs/swagger` **se queda**: es el que genera el documento OpenAPI a partir de los decoradores (`@ApiProperty`, `@ApiOperation`, `ApiPaginatedResponse`, `ApiStandardResponse`) y del plugin declarado en `nest-cli.json`.
-- Scalar solo **renderiza** ese documento. Se cambió `SwaggerModule.setup()` por el middleware `apiReference()`.
+La UI es **Scalar** (`@scalar/nestjs-api-reference`), no Swagger UI. `src/config/openapi.ts` carga el YAML y `main.ts` se lo pasa a `apiReference()`.
+
+**Cómo agregar un endpoint.** En el mismo PR: la ruta en el controller y su operación en `openapi/openapi.yaml` (operación, parámetros, respuesta con el sobre y los errores). Si falta la entrada en el YAML, `pnpm test:e2e` falla: el test de contrato compara las rutas de Nest con los `paths` en los dos sentidos y valida cada respuesta contra su esquema.
 
 La UI se sirve en `/api/docs` y **solo ahí**: se registra con `get` sobre la ruta exacta, no con `use`, así que cualquier subruta devuelve 404. No hay endpoint con el spec OpenAPI crudo — la UI ya lo lleva embebido, y para importarlo a Postman o generar clientes se exporta desde la propia interfaz de Scalar.
 

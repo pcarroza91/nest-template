@@ -4,7 +4,8 @@ description: >
   Use when hay que revisar cambios en un backend NestJS modular (ms- o mm-) buscando errores de
   corrección: validación de entrada incompleta, DTOs mal derivados, promesas sin await, excepciones
   mal elegidas, transacciones y compensaciones, consultas inseguras o N+1, estado compartido en
-  providers, nulos, fechas, decimales, códigos HTTP, Swagger desalineado y fugas de datos en logs o
+  providers, nulos, fechas, decimales, códigos HTTP, contrato OpenAPI (openapi/openapi.yaml) desalineado
+  y fugas de datos en logs o
   respuestas. Entrega hallazgos con severidad, archivo:línea y un escenario concreto de falla.
 ---
 
@@ -50,7 +51,7 @@ ya lo cubren.
 | Transacciones  | Varias escrituras que deben ser atómicas fuera de una transacción; llamadas remotas o publicación de eventos dentro de la transacción (MS-R21, AR-12); compensación ausente o que no se prueba                                                                                     |
 | Estado         | Providers singleton con estado mutable por petición; un business que no es `Scope.TRANSIENT` o cuyo `init()` no resetea todo                                                                                                                                                       |
 | Datos          | Decimales sin transformer (llegan como string); fechas sin zona o comparadas como string; `Number()` sobre valores que pueden ser `null`                                                                                                                                           |
-| HTTP           | Código de estado distinto del documentado (`@HttpCode`); `DELETE` con 204 que intenta devolver cuerpo; Swagger (`@ApiStandardResponse`, `@ApiPaginatedResponse`) que no coincide con lo que se devuelve                                                                            |
+| HTTP           | Código de estado distinto del documentado (`@HttpCode`); `DELETE` con 204 que intenta devolver cuerpo; respuesta u operación que no coincide con `openapi/openapi.yaml` (sobre, esquema o errores)                                                                                 |
 | Seguridad      | Endpoints sin guard o con `@Public()` no justificado; datos de otro tenant u organización accesibles por id; secretos o datos personales en logs; detalle interno en respuestas de `prod`                                                                                          |
 | Integraciones  | Sin timeout; reintento de escrituras; error externo sin traducir (MS-R20); identidad o `x-request-id` no propagados                                                                                                                                                                |
 | Tests          | Specs que no compilan; asserts que no verifican lo que el nombre dice; dobles que esconden el comportamiento bajo prueba                                                                                                                                                           |

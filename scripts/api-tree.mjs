@@ -15,7 +15,7 @@ import ts from 'typescript';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const SRC = path.join(ROOT, 'src');
 const PAGE = path.join(ROOT, 'docs/architecture/explorable/peticion.html');
-const OPENAPI = path.join(ROOT, 'identity_service_openapi.yaml');
+const OPENAPI = path.join(ROOT, 'openapi/openapi.yaml');
 const HTTP_DECORATORS = ['Get', 'Post', 'Put', 'Patch', 'Delete'];
 const HTTP_STATUS = { OK: 200, CREATED: 201, NO_CONTENT: 204, BAD_REQUEST: 400, FORBIDDEN: 403, NOT_FOUND: 404, CONFLICT: 409, UNPROCESSABLE_ENTITY: 422, BAD_GATEWAY: 502 };
 

@@ -25,18 +25,18 @@ un módulo** algo más intensos (L 81, intensidad 30).
 
 **Capas**
 
-| Clase          | Relleno   | Color       | Qué representa                                                                |
-| -------------- | --------- | ----------- | ----------------------------------------------------------------------------- |
-| `bootstrap`    | `#c3e7ff` | azul        | main, app.module, pipes, interceptores, filtros globales, rutas, Swagger      |
-| `health`       | `#b6ecf3` | celeste     | probes, liveness, readiness                                                   |
-| `modules`      | `#efe2c0` | arena       | un módulo o dominio visto como un todo, `src/modules`                         |
-| `orchestrator` | `#ffd7dd` | rosa        | `orchestrator/`, procesos de varios pasos, pasos de una migración             |
-| `integrations` | `#f9d9f4` | rosado lila | `integrations/`, clients hacia otros servicios o dominios                     |
-| `public`       | `#e0e0ff` | lavanda     | `public/`, contratos, modelos públicos, esquemas de eventos                   |
-| `common`       | `#beecdd` | verde agua  | `common/`, `Shared/`, excepciones, sobre de respuesta, guards, bus de eventos |
-| `config`       | `#d5e8c8` | verde       | `config/`, entorno, logger, perfiles dev/qa/prod                              |
-| `external`     | `#ffd9cb` | salmón      | clientes (web, móvil), otros servicios, API externas                          |
-| `infra`        | `#ded6ce` | gris cálido | gateway, base de datos, schema, broker, Docker, K8s, archivos del repo        |
+| Clase          | Relleno   | Color       | Qué representa                                                                    |
+| -------------- | --------- | ----------- | --------------------------------------------------------------------------------- |
+| `bootstrap`    | `#c3e7ff` | azul        | main, app.module, pipes, interceptores, filtros globales, rutas, Scalar · OpenAPI |
+| `health`       | `#b6ecf3` | celeste     | probes, liveness, readiness                                                       |
+| `modules`      | `#efe2c0` | arena       | un módulo o dominio visto como un todo, `src/modules`                             |
+| `orchestrator` | `#ffd7dd` | rosa        | `orchestrator/`, procesos de varios pasos, pasos de una migración                 |
+| `integrations` | `#f9d9f4` | rosado lila | `integrations/`, clients hacia otros servicios o dominios                         |
+| `public`       | `#e0e0ff` | lavanda     | `public/`, contratos, modelos públicos, esquemas de eventos                       |
+| `common`       | `#beecdd` | verde agua  | `common/`, `Shared/`, excepciones, sobre de respuesta, guards, bus de eventos     |
+| `config`       | `#d5e8c8` | verde       | `config/`, entorno, logger, perfiles dev/qa/prod                                  |
+| `external`     | `#ffd9cb` | salmón      | clientes (web, móvil), otros servicios, API externas                              |
+| `infra`        | `#ded6ce` | gris cálido | gateway, base de datos, schema, broker, Docker, K8s, archivos del repo            |
 
 **Componentes de un módulo**
 

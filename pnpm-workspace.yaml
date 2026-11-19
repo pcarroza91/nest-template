@@ -12,16 +12,16 @@ allowBuilds:
 
 # Forzado de versiones en dependencias transitivas.
 #
-# js-yaml: @nestjs/swagger lo fija en 5.2.1 EXACTO, y esa versión arrastra
-# GHSA-pm4m-ph32-ghv5 (parseo de tiempo exponencial -> denegación de servicio).
-# No se corrige actualizando @nestjs/swagger: hay que forzarlo desde aquí.
-# 5.2.2 es un patch, así que la API no cambia.
+# js-yaml: versiones <= 5.2.1 arrastran GHSA-pm4m-ph32-ghv5 (parseo de tiempo
+# exponencial -> denegación de servicio). Hoy solo lo traen herramientas de
+# desarrollo (eslint, @apidevtools/swagger-parser); el override evita que una
+# de ellas fije una versión vulnerable. 5.2.2 es un patch: la API no cambia.
 #
 # OJO: cambiar solo este archivo no siempre dispara la re-resolución; si
 # `pnpm install` responde "Already up to date", corré `pnpm install --force`
 # y verificá con `pnpm audit --prod`.
 #
-# Revisar en cada bump de @nestjs/swagger: cuando publique una versión con el
-# fix, este override deja de hacer falta.
+# Se puede quitar cuando `pnpm why js-yaml` no muestre ninguna versión < 5.2.2
+# sin el override.
 overrides:
   js-yaml: '>=5.2.2'

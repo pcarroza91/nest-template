@@ -2,7 +2,7 @@
 name: nest-models
 description: >
   Use when hay que crear o revisar la carpeta models/ de un módulo NestJS modular (ms- o mm-): DTOs
-  de entrada, actualización, listado y salida con class-validator y Swagger, enums, interfaces, tipos
+  de entrada, actualización, listado y salida con class-validator, enums, interfaces, tipos
   y constantes; o, en un monolito modular, los modelos públicos serializables de public/. Aplica las
   reglas de la guía (Update con PartialType sin redeclarar, Query que extiende PaginationQueryDto,
   salida nunca es la entidad, el OpenAPI externo manda).
@@ -24,8 +24,8 @@ sin dependencias hacia el resto del módulo.
 ### NEST_MODELS-01
 
 `models/` solo define: sin lógica, sin E/S, sin services ni ORM, y no importa ninguna otra pieza del
-módulo (MS-R11). Los DTOs pueden usar decoradores de `class-validator`, `class-transformer` y
-`@nestjs/swagger`.
+módulo (MS-R11). Los DTOs pueden usar decoradores de `class-validator` y `class-transformer`; no llevan
+decoradores de documentación: el esquema de cada campo va en `openapi/openapi.yaml`.
 
 ### NEST_MODELS-02
 
@@ -36,7 +36,7 @@ Cada subcarpeta aparece cuando hace falta (MS §4.2). Un módulo en etapa contra
 
 `update-<x>.dto.ts` es `PartialType(OmitType(Create<X>Dto, [inmutables] as const))` y **no vuelve a
 declarar ningún campo** (MS-R12). Redeclarar anula lo opcional y puede dejar campos con tipo
-`undefined`.
+`undefined`. `PartialType` y `OmitType` vienen de `@nestjs/mapped-types`.
 
 ### NEST_MODELS-04
 
@@ -83,24 +83,21 @@ export enum EnrollmentStatus {
 
 // models/dto/create-<x>.dto.ts
 export class CreateEnrollmentDto {
-  @ApiProperty({ format: 'uuid' })
   @IsUUID()
   studentId!: string;
 
-  @ApiPropertyOptional({ enum: EnrollmentStatus, default: EnrollmentStatus.Pending })
   @IsOptional()
   @IsEnum(EnrollmentStatus)
   status?: EnrollmentStatus;
 }
 
-// models/dto/update-<x>.dto.ts — sin cuerpo
+// models/dto/update-<x>.dto.ts — sin cuerpo; PartialType y OmitType de @nestjs/mapped-types
 export class UpdateEnrollmentDto extends PartialType(
   OmitType(CreateEnrollmentDto, ['studentId'] as const),
 ) {}
 
 // models/dto/find-<x>s-query.dto.ts
 export class FindEnrollmentsQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ enum: EnrollmentStatus })
   @IsOptional()
   @IsEnum(EnrollmentStatus)
   status?: EnrollmentStatus;
@@ -108,9 +105,9 @@ export class FindEnrollmentsQueryDto extends PaginationQueryDto {
 
 // models/dto/<x>-response.dto.ts
 export class EnrollmentResponseDto {
-  @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ enum: EnrollmentStatus }) status!: EnrollmentStatus;
-  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+  id!: string;
+  status!: EnrollmentStatus;
+  createdAt!: string;
 }
 ```
 
@@ -120,7 +117,8 @@ global corre con `enableImplicitConversion: false`.
 ## Procedimiento operativo
 
 1. Leer el árbol destino y, si existe, el OpenAPI o contrato que fija las formas.
-2. Listar las rutas del módulo y derivar los DTOs que cada una usa; nada más.
+2. Listar las rutas del módulo y derivar los DTOs que cada una usa; nada más. Por cada campo de
+   entrada, su esquema va en `openapi/openapi.yaml` (`nest-api`).
 3. Crear enums antes que DTOs; DTOs antes que interfaces internas.
 4. Si el módulo existente usa la estructura previa (`dto/` en la raíz del módulo), no mezclar: seguir
    la existente y registrar la migración como deuda, salvo que el pedido sea un refactor.
@@ -130,7 +128,7 @@ global corre con `enableImplicitConversion: false`.
 
 - `models/` no importa repository, service, business, mapper, entidad ni ORM.
 - El Update DTO no redeclara campos; el Query extiende `PaginationQueryDto`.
-- Todo campo de entrada tiene validación y documentación Swagger.
+- Todo campo de entrada tiene validación y su esquema en el YAML.
 - Ningún DTO de salida expone la entidad.
 - En mm, `public/models` solo importa `public/`.
 

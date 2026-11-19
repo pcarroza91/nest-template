@@ -29,7 +29,8 @@ Kebab-case, en singular el dominio.
 
 El proyecto nuevo conserva lo transversal del template sin cambios: `common/`, `config/`, `health/`,
 `main.ts`, Docker, lint, Prettier, Jest, `docs/architecture/`, `.agents/skills/`, `.claude/` y
-`scripts/sync-skills.mjs`.
+`scripts/sync-skills.mjs`. El contrato `openapi/openapi.yaml` y su test de contrato también se
+conservan; el YAML queda solo con las rutas de health.
 
 ### NEST_PROJECT_SCAFFOLD-03
 
@@ -51,8 +52,8 @@ El proyecto queda con la compuerta completa en verde antes de entregarse.
 1. Copiar el template a `../<nombre>` sin `node_modules/`, `dist/`, `coverage/` ni `.git/`; `git init`.
 2. Renombrar: `name` en `package.json`, `APP_NAME` en `.env.example` y el valor por defecto en
    `src/config/configuration.ts`, `DB_DATABASE` de ejemplo, título del `README.md`.
-3. Eliminar los módulos de ejemplo que no aplican (directriz 03) y sus registros en `app.module.ts`
-   y tests.
+3. Eliminar los módulos de ejemplo que no aplican (directriz 03) y sus registros en `app.module.ts`,
+   sus tests y sus operaciones en `openapi/openapi.yaml`.
 4. Reescribir `docs/architecture.md` para el proyecto: stack, mapa del repositorio y módulos reales.
 5. `pnpm install`, `pnpm skills:check` y la compuerta.
 
@@ -96,12 +97,15 @@ src/
 5. Agregar el alias `@domains/*` → `src/domains/*` en `tsconfig.json` y en el `moduleNameMapper` de
    Jest (unitario y e2e).
 6. Activar las reglas de mm de `arch:check` (ver `scripts/arch/README.md` del template).
+7. Un YAML por dominio, `openapi/<d>.yaml`, con rutas `/api/<d>/v1/…`, en lugar del `openapi/openapi.yaml`
+   único del template.
 
 ## Criterios de aceptación
 
 - No quedan referencias a `ms-template` ni a `resource` (salvo decisión explícita).
 - `pnpm skills:check` y la compuerta completa pasan, incluido `arch:check`.
-- En mm, cada dominio tiene su módulo, sus rutas bajo `/api/<d>/v1` y su entrada en el manifiesto.
+- En mm, cada dominio tiene su módulo, sus rutas bajo `/api/<d>/v1`, su YAML en `openapi/` y su entrada en el manifiesto.
+- `openapi/` solo describe las rutas del proyecto y `pnpm test:e2e` (con el test de contrato) pasa.
 
 ## Política de autonomía y verificación
 

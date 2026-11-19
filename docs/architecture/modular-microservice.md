@@ -166,8 +166,8 @@ spec por comportamiento; la organización completa está en la
   service y las piezas de las carpetas (repository, mapper, business) e importa
   `TypeOrmModule.forFeature([<X>])` si el módulo tiene entidad y los módulos de `integrations/` que
   usa. **Exporta solo el service** ([§6](#6-reglas-de-dependencia-y-privacidad)).
-- **`<x>.controller.ts`**: declara las rutas, valida la entrada con DTOs y pipes, documenta el
-  endpoint y delega en el service. Devuelve el dato plano: no arma el sobre de respuesta ni captura
+- **`<x>.controller.ts`**: declara las rutas, valida la entrada con DTOs y pipes y delega en el
+  service. Devuelve el dato plano: no arma el sobre de respuesta ni captura
   excepciones. Un módulo puede tener más de un controller cuando sus rutas cuelgan de recursos
   distintos (por ejemplo `/<x>` y `/<padre>/:id/<x>`, en `<padre>-<x>.controller.ts`); todos
   delegan en el mismo service.
@@ -211,8 +211,9 @@ modules/<x>/models/
 
 Reglas:
 
-- **Solo definiciones.** Sin lógica, sin E/S, sin services ni ORM. Los DTOs pueden usar los
-  decoradores de `class-validator`, `class-transformer` y `@nestjs/swagger`.
+- **Solo definiciones.** Sin lógica, sin E/S, sin services ni ORM. Los DTOs solo usan decoradores de
+  `class-validator` y `class-transformer`. La documentación del contrato HTTP vive en
+  `openapi/openapi.yaml`, no en las clases.
 - **No depende del resto del módulo.** Las demás piezas importan de `models/`; `models/` no importa
   de ninguna de ellas.
 - **Cada subcarpeta aparece cuando hace falta.** Un módulo de contrato suele tener solo `dto/` y
@@ -293,7 +294,7 @@ modules/<x>/libs/
 ```
 modules/<x>/
 ├── <x>.module.ts                 # registra controllers y providers · exporta solo el service
-├── <x>.controller.ts             # rutas, validación, documentación; delega en el service
+├── <x>.controller.ts             # rutas y validación; delega en el service
 ├── <x>.service.ts                # coordina: repository · business · mapper
 ├── __tests__/                    # specs del service, uno por comportamiento
 │
@@ -1074,7 +1075,7 @@ reglas se verifican por revisión.
 | MS-R03 | Ningún módulo, integración ni orquestador lee `process.env`: recibe la configuración por `ConfigService` o por parámetros.                                                                                                                      | [§3](#3-capas)                                                                | `arch:check` (ESLint)           |
 | MS-R04 | El contrato público de un módulo es su service exportado y `models/dto` y `models/enums`. El `*.module.ts` exporta solo el service; lo demás es privado.                                                                                        | [§6](#6-reglas-de-dependencia-y-privacidad)                                   | `arch:check` + revisión         |
 | MS-R05 | El grafo entre módulos no tiene ciclos. `forwardRef` no se usa para esconder uno: la pieza común baja a otro módulo o a `common`.                                                                                                               | [§6.1](#61-dependencias-entre-módulos)                                        | `arch:check`                    |
-| MS-R06 | El controller declara rutas, valida con DTOs y pipes, documenta e inyecta solo el service de su módulo. Devuelve el dato plano: no arma el sobre ni captura excepciones.                                                                        | [§4.1](#41-archivos-principales)                                              | Revisión                        |
+| MS-R06 | El controller declara rutas, valida con DTOs y pipes e inyecta solo el service de su módulo; su contrato HTTP está en `openapi/openapi.yaml`. Devuelve el dato plano: no arma el sobre ni captura excepciones.                                                                        | [§4.1](#41-archivos-principales)                                              | Revisión                        |
 | MS-R07 | El service coordina repository, business, mapper, otros módulos e integraciones; no decide, no consulta y no calcula.                                                                                                                           | [§4.1](#41-archivos-principales)                                              | Revisión                        |
 | MS-R08 | Solo el repository inyecta `Repository<T>`, `DataSource` o `EntityManager`. Hay uno por entidad.                                                                                                                                                | [§4.4](#44-repositories-consultas)                                            | `arch:check`                    |
 | MS-R09 | El repository falla pronto: buscar por identificador devuelve `Promise<T>` o lanza `EntityNotFoundException`; un duplicado lanza `DuplicateEntityException`; un listado devuelve `PaginatedResultDto<T>`.                                       | [§4.4](#44-repositories-consultas)                                            | Revisión + tests                |
