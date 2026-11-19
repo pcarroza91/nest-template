@@ -89,14 +89,14 @@ Cada `CA-n` del plan se mapea a al menos un test o comando con su resultado.
 
 Según `docs/testing/test-design.md` §13 (TD-R20):
 
-| Tipo        | Archivo                                       | Ubicación                                                                       |
-| ----------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
-| Unitario    | `<pieza>.<comportamiento>.spec.ts`            | `__tests__/` de la carpeta de la pieza (el service, en `__tests__/` del módulo) |
-| Propiedades | `<pieza>.property.spec.ts`                    | `__tests__/` de libs y mappers                                                  |
-| Integración | `<x>.repository.int-spec.ts`                  | `repositories/__tests__/`, contra SQLite en memoria                             |
-| e2e         | `<recurso>.<operación>.e2e-spec.ts`           | `test/e2e/<recurso>/`, con `test/support/create-test-app.ts`                    |
-| Casos       | `<pieza>.<comportamiento>.cases.ts`           | Junto al spec: las tablas de la matriz como datos para `it.each`                |
-| Soporte     | `<x>.builder.ts`, `<x>.mocks.ts`, `fixtures/` | `testing/` del módulo o la integración                                          |
+| Tipo        | Archivo                                       | Ubicación                                                                         |
+| ----------- | --------------------------------------------- | --------------------------------------------------------------------------------- |
+| Unitario    | `<pieza>.<comportamiento>.spec.ts`            | `__tests__/` de la carpeta de la pieza (el service, en `__tests__/` del módulo)   |
+| Propiedades | `<pieza>.property.spec.ts`                    | `__tests__/` de libs y mappers                                                    |
+| Integración | `<x>.repository.int-spec.ts`                  | `repositories/__tests__/`, contra SQLite en memoria                               |
+| e2e         | `<recurso>.<operación>.e2e-spec.ts`           | `test/e2e/<recurso>/`, con `test/support/create-test-app.ts`                      |
+| Casos       | `<pieza>.<comportamiento>.cases.ts`           | `__tests__/cases/` de la pieza: las tablas de la matriz como datos para `it.each` |
+| Soporte     | `<x>.builder.ts`, `<x>.mocks.ts`, `fixtures/` | `testing/` del módulo o la integración                                            |
 
 - Un spec que supera ~300 líneas se divide por comportamiento.
 - Los datos salen de builders, nunca de literales de entidad repetidos.
@@ -106,11 +106,11 @@ Según `docs/testing/test-design.md` §13 (TD-R20):
 
 ## En ms y en mm
 
-| Aspecto                        | ms                                        | mm                                                                                                         |
-| ------------------------------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| e2e                            | `test/<x>.e2e-spec.ts` contra `AppModule` | Además, rutas bajo `/api/<d>/v1/…`                                                                         |
-| Dependencias de otros dominios | —                                         | Se simula el **contrato** (`{ provide: CoursesContract, useValue: … }`), nunca el service del otro dominio |
-| Arquitectura                   | `pnpm arch:check` si existe               | `pnpm arch:check` obligatorio (AR-14)                                                                      |
+| Aspecto                        | ms                                                            | mm                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| e2e                            | `test/e2e/<x>/<x>.<operación>.e2e-spec.ts` contra `AppModule` | Además, rutas bajo `/api/<d>/v1/…`                                                                         |
+| Dependencias de otros dominios | —                                                             | Se simula el **contrato** (`{ provide: CoursesContract, useValue: … }`), nunca el service del otro dominio |
+| Arquitectura                   | `pnpm arch:check` si existe                                   | `pnpm arch:check` obligatorio (AR-14)                                                                      |
 
 ## Plantillas
 

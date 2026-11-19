@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LoggerModule } from 'nestjs-pino';
 import { appConfig, docsConfig, loggerConfig } from './config/configuration';
 import { buildDataSourceOptions } from './config/database.config';
 import { validateEnv } from './config/env.validation';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { buildLoggerParams } from './config/logger.config';
 import { HealthModule } from './health/health.module';
 import { ResourceModule } from './modules/resource/resource.module';
@@ -33,5 +35,6 @@ import { ResourceModule } from './modules/resource/resource.module';
     HealthModule,
     ResourceModule,
   ],
+  providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],
 })
 export class AppModule {}

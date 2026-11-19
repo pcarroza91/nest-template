@@ -16,10 +16,10 @@ import { ApiPaginatedResponse } from 'src/common/decorators/api-paginated-respon
 import { ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
 import { ResponseMessage } from 'src/common/decorators/response-message.decorator';
 import { PaginatedResultDto } from 'src/common/dto/paginated-result.dto';
-import { CreateResourceDto } from './dto/create-resource.dto';
-import { FindResourcesQueryDto } from './dto/find-resources-query.dto';
-import { ResourceCalculationDto, ResourceResponseDto } from './dto/resource-response.dto';
-import { UpdateResourceDto } from './dto/update-resource.dto';
+import { CreateResourceDto } from './models/dto/create-resource.dto';
+import { FindResourcesQueryDto } from './models/dto/find-resources-query.dto';
+import { ResourceCalculationDto, ResourceResponseDto } from './models/dto/resource-response.dto';
+import { UpdateResourceDto } from './models/dto/update-resource.dto';
 import { ResourceService } from './resource.service';
 
 @ApiTags('resources')

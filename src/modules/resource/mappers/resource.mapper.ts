@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { ResourceCalculationDto, ResourceResponseDto } from '../dto/resource-response.dto';
+import { ResourceCalculationDto, ResourceResponseDto } from '../models/dto/resource-response.dto';
 import { Resource } from '../entities/resource.entity';
+import { ResourceCalculation } from '../models/interfaces/resource-calculation.interface';
 
 @Injectable()
 export class ResourceMapper {
@@ -21,18 +22,13 @@ export class ResourceMapper {
     return resources.map((resource) => this.toResponseDto(resource));
   }
 
-  toCalculationDto(
-    resource: Resource,
-    baseAmount: number,
-    adjustments: number,
-    appliedRules: string[],
-  ): ResourceCalculationDto {
+  toCalculationDto(resource: Resource, calculation: ResourceCalculation): ResourceCalculationDto {
     return {
       resource: this.toResponseDto(resource),
-      baseAmount,
-      adjustments,
-      total: baseAmount + adjustments,
-      appliedRules,
+      baseAmount: calculation.baseAmount,
+      adjustments: calculation.adjustments,
+      total: calculation.baseAmount + calculation.adjustments,
+      appliedRules: calculation.appliedRules,
     };
   }
 }

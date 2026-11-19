@@ -44,7 +44,16 @@ module.exports = {
   setupFiles: ['reflect-metadata'],
   testRegex: '.*\\.spec\\.ts$',
   transform: { '^.+\\.(t|j)s$': 'ts-jest' },
-  collectCoverageFrom: ['**/*.(t|j)s'],
+  // Solo las piezas cuyo nivel de prueba es el unitario (TD-R08, TD-R11). Controller, repository,
+  // entidades, common/ y config/ se verifican con e2e e integración y no entran en este cómputo.
+  collectCoverageFrom: [
+    '**/business/**/*.ts',
+    '**/libs/**/*.ts',
+    '**/mappers/**/*.ts',
+    '**/*.service.ts',
+    '**/integrations/**/*.client.ts',
+    '**/*.orchestrator.ts',
+  ],
   coveragePathIgnorePatterns: [
     '\\.module\\.ts$',
     '\\.entity\\.ts$',

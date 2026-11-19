@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ResourceStatus } from '../entities/resource.entity';
+import { ResourceStatus } from '../enums/resource-status.enum';
 
 export class ResourceResponseDto {
   @ApiProperty({ format: 'uuid' })

@@ -6,8 +6,8 @@ import {
   EntityNotFoundException,
 } from 'src/common/exceptions/domain-exceptions';
 import { Repository } from 'typeorm';
-import { CreateResourceDto } from '../dto/create-resource.dto';
-import { FindResourcesQueryDto } from '../dto/find-resources-query.dto';
+import { CreateResourceDto } from '../models/dto/create-resource.dto';
+import { FindResourcesQueryDto } from '../models/dto/find-resources-query.dto';
 import { Resource } from '../entities/resource.entity';
 
 @Injectable()

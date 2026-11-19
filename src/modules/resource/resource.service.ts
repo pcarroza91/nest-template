@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PaginatedResultDto } from 'src/common/dto/paginated-result.dto';
 import { ResourceBusiness } from './business/resource.business';
-import { CreateResourceDto } from './dto/create-resource.dto';
-import { FindResourcesQueryDto } from './dto/find-resources-query.dto';
-import { ResourceCalculationDto, ResourceResponseDto } from './dto/resource-response.dto';
-import { UpdateResourceDto } from './dto/update-resource.dto';
+import { CreateResourceDto } from './models/dto/create-resource.dto';
+import { FindResourcesQueryDto } from './models/dto/find-resources-query.dto';
+import { ResourceCalculationDto, ResourceResponseDto } from './models/dto/resource-response.dto';
+import { UpdateResourceDto } from './models/dto/update-resource.dto';
 import { ResourceMapper } from './mappers/resource.mapper';
 import { ResourceRepository } from './repositories/resource.repository';
 
@@ -48,13 +48,14 @@ export class ResourceService {
 
   async calculate(id: string): Promise<ResourceCalculationDto> {
     const resource = await this.repository.findWithRelationsForCalculation(id);
-    return this.business
+    const calculation = this.business
       .init(resource)
       .validateEligibility()
       .applyDraftPenalty()
       .applyVolumeDiscount()
       .enforceMinimumAmount()
       .round()
-      .getCalculationResult();
+      .getCalculation();
+    return this.mapper.toCalculationDto(resource, calculation);
   }
 }

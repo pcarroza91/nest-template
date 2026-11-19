@@ -153,28 +153,56 @@ flowchart LR
 Es un módulo en la etapa de reglas ([§4.9](architecture/modular-microservice.md#49-cómo-crece-un-módulo)) y
 la plantilla que se copia para crear uno nuevo.
 
-Archivos del módulo:
+Árbol del módulo (los specs viven junto a cada pieza, en su `__tests__/`):
+
+```text
+src/modules/resource/
+├── resource.module.ts · resource.controller.ts · resource.service.ts
+├── models/
+│   ├── dto/                 create · update (PartialType(OmitType)) · find-query · response
+│   ├── enums/               resource-status.enum.ts
+│   └── interfaces/          resource-calculation.interface.ts
+├── business/
+│   ├── resource.business.ts
+│   └── __tests__/           calculate · transitions · eligibility · changes · cases/*.cases.ts
+├── repositories/
+│   ├── resource.repository.ts
+│   └── __tests__/           resource.repository.int-spec.ts
+├── mappers/
+│   ├── resource.mapper.ts
+│   └── __tests__/           resource.mapper.spec.ts
+├── entities/resource.entity.ts
+├── testing/                 resource.builder.ts · resource.mocks.ts
+└── __tests__/               resource.service.{crud,update,calculate}.spec.ts
+```
+
+El business no conoce los DTOs de salida: `getCalculation()` devuelve la interfaz
+`ResourceCalculation`, y el service la pasa a `ResourceMapper.toCalculationDto`.
 
 ```mermaid
 flowchart LR
     subgraph RESF["«package» src/modules/resource/"]
         F1("resource.module.ts<br/>providers: Service · Business · Repository · Mapper<br/>exports: [Service]")
         F2("resource.controller.ts<br/>/resources")
-        F3("resource.service.ts<br/>+ .spec.ts · orquesta")
+        F3("resource.service.ts<br/>orquesta · mapea con ResourceMapper")
         subgraph FB["«package» business/"]
-            F4("resource.business.ts<br/>+ .spec.ts<br/>TRANSIENT · interfaz fluida · RULES")
+            F4("resource.business.ts<br/>TRANSIENT · interfaz fluida · RULES<br/>getCalculation() → ResourceCalculation")
         end
         subgraph FR["«package» repositories/"]
             F5("resource.repository.ts")
         end
         subgraph FM["«package» mappers/"]
-            F6("resource.mapper.ts")
+            F6("resource.mapper.ts<br/>toResponseDto · toCalculationDto")
         end
-        subgraph FD["«package» dto/"]
-            F7("create-resource.dto.ts")
-            F8("update-resource.dto.ts<br/>PartialType(OmitType(Create, code))")
-            F9("find-resources-query.dto.ts<br/>extiende PaginationQueryDto")
-            F10("resource-response.dto.ts<br/>ResourceResponseDto · ResourceCalculationDto")
+        subgraph FMO["«package» models/"]
+            subgraph FD["«package» dto/"]
+                F7("create-resource.dto.ts")
+                F8("update-resource.dto.ts<br/>PartialType(OmitType(Create, code))")
+                F9("find-resources-query.dto.ts<br/>extiende PaginationQueryDto")
+                F10("resource-response.dto.ts<br/>ResourceResponseDto · ResourceCalculationDto")
+            end
+            F12("enums/resource-status.enum.ts<br/>ResourceStatus")
+            F13("interfaces/resource-calculation.interface.ts<br/>ResourceCalculation")
         end
         subgraph FE["«package» entities/"]
             F11("resource.entity.ts<br/>tabla resources · soft delete")
@@ -197,8 +225,8 @@ flowchart LR
     class F5 repository
     class F11 entity
     class F6 mapper
-    class F7,F8,F9,F10 models
-    class RESF,FB,FR,FM,FD,FE pkg
+    class F7,F8,F9,F10,F12,F13 models
+    class RESF,FB,FR,FM,FMO,FD,FE pkg
     linkStyle default stroke-dasharray:6 4
 ```
 
@@ -216,7 +244,6 @@ flowchart LR
 
     CTRL --> SVC
     SVC --> REPO & BIZ & MAP
-    BIZ --> MAP
     REPO --> ORM
     ORM -.-> ENT
 
@@ -257,6 +284,9 @@ Decisiones que el módulo fija como referencia:
   el service singleton la comparte entre requests. Es seguro porque la cadena no tiene `await` y
   `init()` resetea el estado. Si una regla necesitara E/S, se resuelve en el service antes de
   `init()`; si eso no alcanza, el scope pasa a `Scope.REQUEST`.
+- **Business sin DTOs de salida.** `ResourceBusiness` no inyecta el mapper ni importa DTOs de
+  respuesta: su terminal `getCalculation()` devuelve la interfaz `ResourceCalculation`
+  (`models/interfaces/`), y solo `ResourceMapper` arma `ResourceCalculationDto` (MS-R10, MS-R13).
 - **Trazabilidad de reglas.** Cada regla aplicada agrega una línea a `appliedRules`, que viaja en
   la respuesta del cálculo.
 - **Máquina de estados explícita.** `transitionTo` declara las transiciones permitidas en un mapa
@@ -296,8 +326,9 @@ sequenceDiagram
             B--xCL: BusinessRuleViolationException → 422
         else elegible
             S->>B: .applyDraftPenalty().applyVolumeDiscount()<br/>.enforceMinimumAmount().round()
-            S->>B: .getCalculationResult()
-            B->>M: toCalculationDto(resource, base, ajustes, reglas)
+            S->>B: .getCalculation()
+            B-->>S: ResourceCalculation { baseAmount, adjustments, appliedRules }
+            S->>M: toCalculationDto(resource, calculation)
             M-->>S: ResourceCalculationDto
             S-->>C: DTO
             C-->>CL: 200 · data: { resource, baseAmount, adjustments, total, appliedRules }
@@ -638,7 +669,7 @@ flowchart LR
     IN(["Petición"])
     H("«component»<br/>helmet<br/>CSP estricto<br/>(docs: CSP con CDN de Scalar)")
     C("«component»<br/>CORS<br/>lista blanca CORS_ORIGINS")
-    G{"JwtAuthGuard<br/>¿@Public()?"}
+    G{"JwtAuthGuard · APP_GUARD global<br/>¿@Public()?"}
     GJ("validar JWT<br/>⚠ stub: hoy siempre pasa")
     V("«component»<br/>ValidationPipe<br/>whitelist · forbidNonWhitelisted")
     CT("«component»<br/>Controller")
@@ -668,9 +699,10 @@ flowchart LR
 - `helmet()` global con CSP estricto; un segundo `helmet()` solo en la ruta de docs permite el CDN de
   Scalar (`cdn.jsdelivr.net`).
 - CORS con lista blanca `CORS_ORIGINS`; vacía = ningún origen cruzado. Nunca `origin: true`.
-- Autenticación: `JwtAuthGuard` + `@Public()`. Hoy el guard es un **stub que siempre deja pasar**
-  (`TODO: validar JWT real`) y se aplica por controller con `@UseGuards`. El objetivo, según el
-  README, es registrarlo como `APP_GUARD` global para que un endpoint olvidado quede cerrado.
+- Autenticación: `JwtAuthGuard` está registrado como `APP_GUARD` global en `app.module.ts`, así que
+  un endpoint nuevo queda cerrado por defecto. `@Public()` marca las excepciones (hoy, `health`).
+  El guard sigue siendo un **stub que siempre deja pasar** (`TODO: validar JWT real`): el registro
+  fija la barrera, pero todavía no protege nada. El JWT real está en deuda.
 - El logger elimina `authorization`, `cookie`, `password` y `token` (`redact.remove`).
 - Sin rate limiting: lo resuelve el gateway o cada proyecto.
 
@@ -817,22 +849,19 @@ flowchart LR
 | `pnpm build`                     | Tipos y compilación.                                                    |
 | `pnpm lint`                      | ESLint con `recommendedTypeChecked` y Prettier.                         |
 | `pnpm test`                      | Unitarios: business, service, config.                                   |
+| `pnpm test:int`                  | Integración: repositories contra sqlite en memoria (`*.int-spec.ts`).   |
+| `pnpm test:cov`                  | Cobertura por ramas de las piezas unitarias (business, libs, mappers, services); umbral global y por pieza en `jest.config.js`. |
 | `pnpm test:e2e`                  | E2E contra sqlite en memoria: sobre, errores, paginación, portabilidad. |
+| `pnpm test:mutation`             | Mutación (StrykerJS) de business y libs; ruptura por debajo de 80 % (TD-R12). |
+| `pnpm arch:check`                | Reglas MS-Rnn sobre el grafo de imports (dependency-cruiser), lint de arquitectura y manifiesto. |
 | `pnpm install --frozen-lockfile` | Lockfile sincronizado con `package.json`.                               |
-
-Las reglas de capas y privacidad de la [§6](architecture/modular-microservice.md#6-reglas-de-dependencia-y-privacidad)
-**hoy se verifican en revisión**, no con el linter. Para automatizarlas haría falta una regla de
-imports (por ejemplo `no-restricted-imports` o un plugin de límites) que prohíba importar
-`repositories/`, `business/`, `mappers/` y `entities/` de otro módulo, y la detección de ciclos.
 
 ## Anexo B: desvíos conocidos
 
-Estado al 2026-11-03. Cada punto es una diferencia entre este documento y el código.
+Estado al 2026-11-18. Cada punto es una diferencia entre este documento y el código.
 
 | Desvío                                                                                                          | Dónde                                 | Efecto                                                                                  |
 | --------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------- |
-| `UpdateResourceDto` redeclara `amount` y `status` como `undefined` y `name`/`description` como obligatorios.    | `resource/dto/update-resource.dto.ts` | `pnpm test` falla al compilar `resource.service.spec.ts` y `resource.business.spec.ts`. |
 | La imagen fija `NODE_ENV=production`, valor que `validateEnv` rechaza.                                          | `Dockerfile` (etapa `runtime`)        | El contenedor solo arranca si se sobrescribe `NODE_ENV` (compose lo hace con `prod`).   |
-| `JwtAuthGuard` es un stub que siempre deja pasar y se aplica por controller, no como `APP_GUARD`.               | `common/guards/jwt-auth.guard.ts`     | Ningún endpoint está protegido; `resource` ni siquiera declara el guard.                |
-| Las reglas de capas no las verifica el linter.                                                                  | `eslint.config.mjs`                   | Ver Anexo A.                                                                            |
+| `JwtAuthGuard` es un stub que siempre deja pasar. Está registrado como `APP_GUARD` global, pero sin JWT real.   | `common/guards/jwt-auth.guard.ts`, `app.module.ts` | Ningún endpoint está protegido de verdad; el registro global solo fija la barrera.      |
 | Sin migraciones.                                                                                                | `config/database.config.ts`           | El esquema en `qa`/`prod` se crea por fuera (§16).                                      |

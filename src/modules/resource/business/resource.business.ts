@@ -1,9 +1,9 @@
 import { Injectable, Scope } from '@nestjs/common';
 import { BusinessRuleViolationException } from 'src/common/exceptions/domain-exceptions';
-import { UpdateResourceDto } from '../dto/update-resource.dto';
-import { ResourceCalculationDto, ResourceResponseDto } from '../dto/resource-response.dto';
-import { Resource, ResourceStatus } from '../entities/resource.entity';
-import { ResourceMapper } from '../mappers/resource.mapper';
+import { UpdateResourceDto } from '../models/dto/update-resource.dto';
+import { Resource } from '../entities/resource.entity';
+import { ResourceStatus } from '../models/enums/resource-status.enum';
+import { ResourceCalculation } from '../models/interfaces/resource-calculation.interface';
 
 const RULES = {
   DRAFT_PENALTY_RATE: 0.05,
@@ -18,8 +18,6 @@ export class ResourceBusiness {
   private baseAmount = 0;
   private adjustments = 0;
   private appliedRules: string[] = [];
-
-  constructor(private readonly mapper: ResourceMapper) {}
 
   init(resource: Resource): this {
     this.resource = resource;
@@ -147,16 +145,11 @@ export class ResourceBusiness {
     return this.resource;
   }
 
-  getResult(): ResourceResponseDto {
-    return this.mapper.toResponseDto(this.resource);
-  }
-
-  getCalculationResult(): ResourceCalculationDto {
-    return this.mapper.toCalculationDto(
-      this.resource,
-      this.baseAmount,
-      this.adjustments,
-      this.appliedRules,
-    );
+  getCalculation(): ResourceCalculation {
+    return {
+      baseAmount: this.baseAmount,
+      adjustments: this.adjustments,
+      appliedRules: [...this.appliedRules],
+    };
   }
 }

@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsEnum, IsIn, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
-import { ResourceStatus } from '../entities/resource.entity';
+import { ResourceStatus } from '../enums/resource-status.enum';
 
 export class FindResourcesQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Búsqueda parcial por código o nombre' })

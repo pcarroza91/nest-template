@@ -317,7 +317,7 @@ modules/<x>/
 │   └── <x>.mapper.ts             # entidad → DTO de salida
 ├── business/
 │   ├── <x>.business.ts           # reglas, validaciones, transiciones; síncrono
-│   └── __tests__/                # un spec por regla; tablas de casos en *.cases.ts
+│   └── __tests__/                # un spec por regla; tablas de casos en cases/*.cases.ts
 ├── libs/                         # opcional
 │   ├── <cálculo>.lib.ts          # cálculo puro genérico; no es provider, se importa directo
 │   └── __tests__/

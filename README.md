@@ -75,11 +75,13 @@ src/
         ├── resource.module.ts
         ├── resource.controller.ts
         ├── resource.service.ts
-        ├── business/
+        ├── models/                 # dto/ · enums/ · interfaces/ (sin imports del módulo)
+        ├── business/               # reglas puras; cada carpeta tiene su __tests__/
         ├── repositories/
         ├── mappers/
-        ├── dto/
-        └── entities/
+        ├── entities/
+        ├── testing/                # builders y mocks para las pruebas
+        └── __tests__/              # specs del service
 ```
 
 ---
@@ -118,14 +120,16 @@ Solo coordina. Sin `if` de existencia (los lanza el repository), sin cálculos, 
 async calculate(id: string): Promise<ResourceCalculationDto> {
   const resource = await this.repository.findWithRelationsForCalculation(id);
 
-  return this.business
+  const calculation = this.business
     .init(resource)
     .validateEligibility()
     .applyDraftPenalty()
     .applyVolumeDiscount()
     .enforceMinimumAmount()
     .round()
-    .getCalculationResult();
+    .getCalculation();
+
+  return this.mapper.toCalculationDto(resource, calculation);
 }
 ```
 
@@ -317,6 +321,7 @@ pnpm test          # unitarios (business, service, config)
 pnpm test:cov      # con cobertura y umbrales de ramas por pieza (jest.config.js)
 pnpm test:int      # integración: repositories contra sqlite en memoria (*.int-spec.ts)
 pnpm test:e2e      # e2e contra sqlite en memoria, sin docker
+pnpm test:mutation # mutación (StrykerJS) sobre business/ y libs/, umbral 80 % (TD-R12)
 ```
 
 Los tests del business usan `moduleRef.resolve()` en vez de `get()`, porque el provider es `TRANSIENT`.
@@ -364,9 +369,9 @@ difieren, manda la guía.
 3. `repositories/<x>.repository.ts` — queries con fail-fast; método paginado si lista.
 4. `mappers/<x>.mapper.ts` — dominio → DTO de salida.
 5. `business/<x>.business.ts` — reglas encadenables (`this`), transient, métodos síncronos.
-6. `dto/` — entrada con `class-validator`; el query DTO extiende `PaginationQueryDto`.
-7. `<x>.service.ts` — solo orquesta repository + business.
+6. `models/` — `dto/` de entrada con `class-validator` (el query DTO extiende `PaginationQueryDto`), `enums/` e `interfaces/`; no importa otras piezas del módulo.
+7. `<x>.service.ts` — solo orquesta repository + business + mapper.
+   Tests en `__tests__/` de cada pieza y builders en `testing/` ([guía de pruebas §13](docs/testing/test-design.md#13-organización-de-las-pruebas)).
 8. `<x>.controller.ts` — endpoints delgados que retornan el dato plano.
 9. `<x>.module.ts` — registra todo como providers y **exporta solo el service**.
 10. Registra el módulo en `app.module.ts`.
-# nest-template

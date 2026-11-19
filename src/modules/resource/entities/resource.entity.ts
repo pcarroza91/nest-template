@@ -8,12 +8,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-export enum ResourceStatus {
-  Draft = 'DRAFT',
-  Active = 'ACTIVE',
-  Suspended = 'SUSPENDED',
-  Closed = 'CLOSED',
-}
+import { ResourceStatus } from '../models/enums/resource-status.enum';
 
 @Entity('resources')
 export class Resource {

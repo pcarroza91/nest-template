@@ -10,7 +10,7 @@ import {
   Min,
   MaxLength,
 } from 'class-validator';
-import { ResourceStatus } from '../entities/resource.entity';
+import { ResourceStatus } from '../enums/resource-status.enum';
 
 export class CreateResourceDto {
   @ApiProperty({ description: 'Código único del recurso', example: 'RES-001' })

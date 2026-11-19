@@ -269,7 +269,11 @@ muestran qué faltó. Una línea sin cubrir es una pregunta: ¿falta un caso o s
 | ----------------------------------------------------- | --------------- |
 | `business/`, `libs/`                                  | 100 %           |
 | `mappers/`, clients de `integrations/`, orquestadores | ≥ 90 %          |
-| Resto de `src/`                                       | ≥ 80 %          |
+| Conjunto de los unitarios (incluye services)          | ≥ 80 %          |
+
+`pnpm test:cov` mide solo las piezas cuyo nivel de prueba es el unitario (TD-R08). Controller,
+repository, entidades, `common/` y `config/` quedan fuera de ese cómputo: los cubren los e2e y los
+tests de integración, y medirlos con unitarios castigaría el nivel correcto de prueba.
 
 Un umbral se cumple con casos diseñados por las técnicas de §2, nunca con tests sin `expect`
 escritos para pintar líneas.
@@ -448,7 +452,7 @@ que la política de redondeo de mitades negativas debe estar definida y probada.
 | TD-R08 | Cada caso se ubica en la pieza más baja que puede verificarlo; los e2e prueban colaboración, no cada combinación de reglas.                                                                                                                                                | §2.5, §10  | Revisión                |
 | TD-R09 | El nombre del test se lee como la regla que verifica, y la técnica de un grupo de casos queda visible (`describe` o comentario con la tabla).                                                                                                                              | §10        | Revisión                |
 | TD-R10 | Cada `throw` alcanzable tiene un caso que verifica el tipo de la excepción.                                                                                                                                                                                                | §6.1       | Ramas + revisión        |
-| TD-R11 | Cobertura de ramas: 100 % en business y libs, ≥ 90 % en mappers, clients y orquestadores, ≥ 80 % en el resto.                                                                                                                                                              | §6.1       | `pnpm test:cov`         |
+| TD-R11 | Cobertura de ramas de los unitarios: 100 % en business y libs, ≥ 90 % en mappers, clients y orquestadores, ≥ 80 % en el conjunto (con los services). Controller, repository, `common/` y `config/` se miden por e2e e integración, no por este cómputo.                    | §6.1       | `pnpm test:cov`         |
 | TD-R12 | Business y libs modificados alcanzan un puntaje de mutación ≥ 80 %; cada sobreviviente se mata o se justifica como equivalente.                                                                                                                                            | §6.4       | StrykerJS               |
 | TD-R13 | Cada client de integración prueba la tabla completa de errores, incluido el timeout; cada orquestador, el fallo de cada paso y de su compensación.                                                                                                                         | §4.1       | Spec                    |
 | TD-R14 | Los consumidores de eventos y las operaciones que se reintentan prueban su idempotencia.                                                                                                                                                                                   | §4.2       | Spec                    |
@@ -490,8 +494,9 @@ que la política de redondeo de mitades negativas debe estar definida y probada.
    cubre una regla o un grupo de reglas con su técnica.
 3. **El tipo de test se reconoce por el sufijo y el lugar.**
 4. **Datos de prueba y dobles se escriben una vez**, en `testing/` del módulo.
-5. **Las tablas de casos son datos:** las tablas de decisión y de transiciones van en `*.cases.ts` y el
-   spec las recorre con `it.each`.
+5. **Las tablas de casos son datos:** las tablas de decisión y de transiciones van en `*.cases.ts`,
+   dentro de `__tests__/cases/` de la pieza, y el spec las recorre con `it.each`. Así `__tests__/`
+   solo lista specs y las tablas no se mezclan con ellos.
 
 | Tipo        | Sufijo              | Ubicación                                                                   | Comando         |
 | ----------- | ------------------- | --------------------------------------------------------------------------- | --------------- |
@@ -499,7 +504,7 @@ que la política de redondeo de mitades negativas debe estar definida y probada.
 | Propiedades | `.property.spec.ts` | `__tests__/` de la pieza (libs, mappers)                                    | `pnpm test`     |
 | Integración | `.int-spec.ts`      | `repositories/__tests__/`: el repository contra SQLite en memoria, sin HTTP | `pnpm test:int` |
 | e2e         | `.e2e-spec.ts`      | `test/e2e/<recurso>/`, un archivo por operación                             | `pnpm test:e2e` |
-| Casos       | `.cases.ts`         | Junto al spec que los usa                                                   | —               |
+| Casos       | `.cases.ts`         | `__tests__/cases/` de la pieza, con el mismo nombre que su spec             | —               |
 
 ### 13.2. Estructura de un módulo
 
@@ -513,9 +518,10 @@ src/modules/<x>/
 │   ├── <x>.business.ts
 │   └── __tests__/
 │       ├── <x>.business.<regla>.spec.ts        # p. ej. calculate: tabla de decisión + límites
-│       ├── <x>.business.<regla>.cases.ts
 │       ├── <x>.business.transitions.spec.ts    # transición de estados
-│       └── <x>.business.transitions.cases.ts
+│       └── cases/                              # tablas de la matriz como datos para it.each
+│           ├── <x>.business.<regla>.cases.ts
+│           └── <x>.business.transitions.cases.ts
 ├── libs/__tests__/<cálculo>.lib.property.spec.ts
 ├── mappers/__tests__/<x>.mapper.spec.ts
 ├── repositories/__tests__/<x>.repository.int-spec.ts
@@ -562,7 +568,7 @@ test/
 
 | Convención   | Regla                                                                                                                                 |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Tamaño       | Un spec que supera ~300 líneas se divide por comportamiento; una tabla de más de ~10 casos va a `*.cases.ts`                          |
+| Tamaño       | Un spec que supera ~300 líneas se divide por comportamiento; una tabla de más de ~10 casos va a `cases/*.cases.ts`                    |
 | Nombre       | `<pieza>.<comportamiento>.<tipo>.ts`; el `describe` nombra la técnica: `describe('valores límite: umbral de volumen')`                |
 | Datos        | Por builder de `testing/`; sin literales de entidad repetidos entre tests                                                             |
 | Dobles       | Fábricas tipadas en `testing/`. Solo se simulan repository, clients y contratos de otros dominios; business, mapper y libs van reales |
