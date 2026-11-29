@@ -66,81 +66,122 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     errors: ApiResponseError[];
   } {
     if (exception instanceof DomainException) {
-      const status = DOMAIN_EXCEPTION_STATUS[exception.name] ?? HttpStatus.BAD_REQUEST;
-      return {
-        status,
-        message: exception.message,
-        errors: [
-          {
-            code: exception.code,
-            message: exception.message,
-            ...(exception.details ? { details: exception.details } : {}),
-          },
-        ],
-      };
+      return this.resolveDomainException(exception);
     }
 
     if (exception instanceof HttpException) {
-      const status = exception.getStatus();
-      const payload = exception.getResponse();
-
-      if (typeof payload === 'string') {
-        return { status, message: payload, errors: [{ code: exception.name, message: payload }] };
-      }
-
-      const { message: rawMessage, error } = payload as {
-        message?: string | string[];
-        error?: unknown;
-      };
-
-      // Terminus (y cualquier HttpException con un objeto como `error`) manda un mapa
-      // dependencia → estado: un error por dependencia, con su nombre en `field`.
-      if (isRecord(error)) {
-        return {
-          status,
-          message: exception.message,
-          errors: Object.entries(error).map(([field, detail]) => ({
-            code: exception.name,
-            field,
-            message: describeDetail(detail),
-          })),
-        };
-      }
-
-      const code = typeof error === 'string' ? error : undefined;
-      const messages = Array.isArray(rawMessage)
-        ? rawMessage
-        : [rawMessage ?? code ?? exception.message];
-
-      return {
-        status,
-        message: code ?? exception.message,
-        errors: messages.map((m) => ({ code: code ?? exception.name, message: m })),
-      };
+      return this.resolveHttpException(exception);
     }
 
     if (exception instanceof QueryFailedError) {
-      return {
-        status: HttpStatus.INTERNAL_SERVER_ERROR,
-        message: 'Error al ejecutar la operación en base de datos',
-        errors: [{ code: 'DATABASE_ERROR', message: this.clientDetail(exception.message) }],
-      };
+      return this.resolveQueryFailedError(exception);
     }
 
     const withStatus = exception as { status?: unknown; statusCode?: unknown; message?: unknown };
     const rawStatus = withStatus.status ?? withStatus.statusCode;
 
     if (typeof rawStatus === 'number' && rawStatus >= 400 && rawStatus < 500) {
-      const detail =
-        typeof withStatus.message === 'string' ? withStatus.message : 'Solicitud inválida';
+      return this.resolveClientStatus(rawStatus, withStatus.message);
+    }
 
+    return this.resolveUnknownException(exception);
+  }
+
+  private resolveDomainException(exception: DomainException): {
+    status: HttpStatus;
+    message: string;
+    errors: ApiResponseError[];
+  } {
+    const status = DOMAIN_EXCEPTION_STATUS[exception.name] ?? HttpStatus.BAD_REQUEST;
+    return {
+      status,
+      message: exception.message,
+      errors: [
+        {
+          code: exception.code,
+          message: exception.message,
+          ...(exception.details ? { details: exception.details } : {}),
+        },
+      ],
+    };
+  }
+
+  private resolveHttpException(exception: HttpException): {
+    status: HttpStatus;
+    message: string;
+    errors: ApiResponseError[];
+  } {
+    const status = exception.getStatus();
+    const payload = exception.getResponse();
+
+    if (typeof payload === 'string') {
+      return { status, message: payload, errors: [{ code: exception.name, message: payload }] };
+    }
+
+    const { message: rawMessage, error } = payload as {
+      message?: string | string[];
+      error?: unknown;
+    };
+
+    // Terminus (y cualquier HttpException con un objeto como `error`) manda un mapa
+    // dependencia → estado: un error por dependencia, con su nombre en `field`.
+    if (isRecord(error)) {
       return {
-        status: rawStatus,
-        message: detail,
-        errors: [{ code: 'BAD_REQUEST', message: detail }],
+        status,
+        message: exception.message,
+        errors: Object.entries(error).map(([field, detail]) => ({
+          code: exception.name,
+          field,
+          message: describeDetail(detail),
+        })),
       };
     }
 
+    const code = typeof error === 'string' ? error : undefined;
+    const messages = Array.isArray(rawMessage)
+      ? rawMessage
+      : [rawMessage ?? code ?? exception.message];
+
+    return {
+      status,
+      message: code ?? exception.message,
+      errors: messages.map((m) => ({ code: code ?? exception.name, message: m })),
+    };
+  }
+
+  private resolveQueryFailedError(exception: QueryFailedError): {
+    status: HttpStatus;
+    message: string;
+    errors: ApiResponseError[];
+  } {
+    return {
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      message: 'Error al ejecutar la operación en base de datos',
+      errors: [{ code: 'DATABASE_ERROR', message: this.clientDetail(exception.message) }],
+    };
+  }
+
+  private resolveClientStatus(
+    status: number,
+    rawMessage: unknown,
+  ): {
+    status: HttpStatus;
+    message: string;
+    errors: ApiResponseError[];
+  } {
+    const detail = typeof rawMessage === 'string' ? rawMessage : 'Solicitud inválida';
+    return {
+      status,
+      message: detail,
+      errors: [{ code: 'BAD_REQUEST', message: detail }],
+    };
+  }
+
+  private resolveUnknownException(exception: unknown): {
+    status: HttpStatus;
+    message: string;
+    errors: ApiResponseError[];
+  } {
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       message: 'Error interno del servidor',
