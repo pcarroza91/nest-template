@@ -13,6 +13,8 @@ const { join } = require('node:path');
 const MODULE = '^src/(?:modules/[^/]+|domains/[^/]+/modules/[^/]+)/';
 const ORCHESTRATOR = '^src/(?:orchestrator|domains/[^/]+/orchestrator)/';
 const INTEGRATIONS = '^src/(?:integrations|domains/[^/]+/integrations)/';
+/** Un origen: integrations/{domains,internal,external}/<origen>/ (MS §8.1, MM §6). */
+const ORIGIN = '(?:domains|internal|external)/[^/]+/';
 const PRIVATE_PIECES =
   '(?:repositories|business|mappers|entities|libs|models/(?:interfaces|types|constants))/';
 const HTTP_CLIENTS = 'node_modules/(?:@nestjs/axios|axios|got|node-fetch|undici|superagent)/';
@@ -145,18 +147,38 @@ const msRules = [
     to: { path: '^src/domains/$1/(?:modules|orchestrator)/' },
   },
   {
-    name: 'MS-R18-integrations-aisladas',
-    comment: 'Los módulos de integrations no se importan entre sí, salvo common/.',
+    name: 'MS-R18-integrations-carpeta-de-origen',
+    comment: 'En un ms, todo origen vive en integrations/internal/ o integrations/external/.',
     severity: 'error',
-    from: { path: '^src/integrations/([^/]+)/', pathNot: '^src/integrations/common/' },
-    to: { path: '^src/integrations/(?!common/|$1/)' },
+    from: {
+      path: '^src/integrations/',
+      pathNot: '^src/integrations/(?:common|internal|external)/',
+    },
+    to: {},
+  },
+  {
+    name: 'MS-R18-integrations-del-dominio-carpeta-de-origen',
+    comment: 'En un mm, todo origen vive en integrations/{domains,internal,external}/.',
+    severity: 'error',
+    from: {
+      path: '^src/domains/[^/]+/integrations/',
+      pathNot: '^src/domains/[^/]+/integrations/(?:common|domains|internal|external)/',
+    },
+    to: {},
+  },
+  {
+    name: 'MS-R18-integrations-aisladas',
+    comment: 'Los orígenes de integrations no se importan entre sí, salvo common/.',
+    severity: 'error',
+    from: { path: `(${INTEGRATIONS}${ORIGIN})` },
+    to: { path: INTEGRATIONS, pathNot: `^$1|${INTEGRATIONS}common/` },
   },
   {
     name: 'MS-R18-integration-privada',
     comment: 'El mapper y las formas crudas (responses/) de una integración son privados.',
     severity: 'error',
     from: { path: `${MODULE}|${ORCHESTRATOR}` },
-    to: { path: `${INTEGRATIONS}[^/]+/(?:mappers|models/responses)/` },
+    to: { path: `${INTEGRATIONS}${ORIGIN}(?:mappers|models/responses)/` },
   },
   {
     name: 'MS-R22-nadie-importa-el-orquestador',
@@ -187,17 +209,24 @@ function mmRules(manifest) {
   /** @type {import('dependency-cruiser').IForbiddenRuleType[]} */
   const rules = [
     {
-      name: 'AR-03-solo-integrations-cruza-dominios',
-      comment: 'modules/, orchestrator/ y public/ nunca importan otro dominio.',
+      name: 'AR-03-solo-integrations-domains-cruza-dominios',
+      comment: 'Solo integrations/domains/ importa otro dominio.',
       severity: 'error',
-      from: { path: '^src/domains/([^/]+)/(?!integrations/)' },
+      from: { path: '^src/domains/([^/]+)/(?!integrations/domains/)' },
       to: { path: '^src/domains/(?!$1/)' },
     },
     {
       name: 'AR-03-de-otro-dominio-solo-public',
       severity: 'error',
-      from: { path: '^src/domains/([^/]+)/integrations/' },
+      from: { path: '^src/domains/([^/]+)/integrations/domains/' },
       to: { path: '^src/domains/(?!$1/)[^/]+/(?!public/)' },
+    },
+    {
+      name: 'AR-03-cada-origen-importa-su-dominio',
+      comment: 'integrations/domains/<origen>/ solo importa el dominio <origen>.',
+      severity: 'error',
+      from: { path: '^src/domains/([^/]+)/integrations/domains/([^/]+)/' },
+      to: { path: '^src/domains/', pathNot: '^src/domains/(?:$1|$2)/' },
     },
     {
       name: 'AR-09-public-solo-importa-public',

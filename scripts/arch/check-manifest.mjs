@@ -5,8 +5,9 @@
 //   1. Cada dominio del manifiesto existe en src/domains/ y viceversa.
 //   2. calls y subscribes solo nombran dominios declarados.
 //   3. calls es acíclico, incluidos los ciclos indirectos (AR-05).
-//   4. Cada integrations/<origen>/ que es otro dominio figura en calls o subscribes (AR-04).
-//   5. Cada evento de otro dominio que reexporta integrations/<origen>/index.ts figura en
+//   4. Cada integrations/domains/<origen>/ es un dominio del manifiesto y figura en calls o
+//      subscribes (AR-04). Ningún dominio del manifiesto está en internal/ ni external/ (AR-03).
+//   5. Cada evento de otro dominio que reexporta integrations/domains/<origen>/index.ts figura en
 //      subscribes (MM §8, punto 4).
 //   6. Un ciclo en subscribes solo se admite declarado en eventCycles con su condición de
 //      término (AR-06).
@@ -80,14 +81,28 @@ for (const cycle of findCycles((d) => domains[d]?.calls ?? [])) {
 for (const d of names) {
   const deps = domains[d];
   const allowed = new Set([...(deps.calls ?? []), ...(deps.subscribes ?? [])]);
-  for (const origin of dirs(join(domainsDir, d, 'integrations'))) {
-    if (!names.includes(origin)) continue; // servicio externo, no otro dominio
-    if (!allowed.has(origin)) {
-      errors.push(
-        `AR-04: src/domains/${d}/integrations/${origin}/ no está en calls ni subscribes de ${d}`,
-      );
+  const integrations = join(domainsDir, d, 'integrations');
+
+  for (const folder of ['internal', 'external']) {
+    for (const origin of dirs(join(integrations, folder))) {
+      if (names.includes(origin)) {
+        errors.push(
+          `AR-03: src/domains/${d}/integrations/${folder}/${origin}/ es un dominio del monolito: va en integrations/domains/`,
+        );
+      }
     }
-    const index = join(domainsDir, d, 'integrations', origin, 'index.ts');
+  }
+
+  for (const origin of dirs(join(integrations, 'domains'))) {
+    const path = `src/domains/${d}/integrations/domains/${origin}/`;
+    if (!names.includes(origin)) {
+      errors.push(`AR-04: ${path} no es un dominio del manifiesto`);
+      continue;
+    }
+    if (!allowed.has(origin)) {
+      errors.push(`AR-04: ${path} no está en calls ni subscribes de ${d}`);
+    }
+    const index = join(integrations, 'domains', origin, 'index.ts');
     if (existsSync(index) && /public\/events/.test(readFileSync(index, 'utf8'))) {
       if (!(deps.subscribes ?? []).includes(origin)) {
         errors.push(`AR-04: ${d} reexporta eventos de ${origin} sin declararlo en subscribes`);

@@ -14,6 +14,30 @@ extracción sea mover una carpeta.
 | **Módulo**  | Una capacidad dentro del dominio, con la anatomía de la [§4](#4-anatomía-de-un-módulo).               | `users`, `sessions`     |
 | **Evento**  | Hecho de negocio ya ocurrido, publicado por el dominio dueño ([§11](#11-eventos)).                    | `identity.user.created` |
 
+## Comunicación de un vistazo
+
+La forma de comunicarse depende de **qué tan lejos está lo que se necesita**: dentro del dominio,
+directo; fuera del dominio, por `integrations/`.
+
+| #   | Necesito algo de…                                           | Cómo me comunico                                                                                                 | ¿Pasa por `integrations/`? |
+| --- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| 1   | Mi propio módulo                                            | Service → repository, business, mapper ([§5](#5-roles-de-los-elementos))                                         | No                         |
+| 2   | Otro módulo de mi dominio                                   | Inyecto su service exportado ([§6.1](#61-dependencias-entre-módulos))                                            | No                         |
+| 3   | Otro dominio del mismo monolito (solo `mm-`)                | Su contrato de `public/`, en memoria ([MM §6](modular-monolith.md#6-integraciones-la-única-entrada-de-lo-ajeno)) | Sí: `domains/`             |
+| 4   | Otro microservicio nuestro, desplegado aparte               | Client HTTP ([§8](#8-integraciones-y-orquestación))                                                              | Sí: `internal/`            |
+| 5   | Un servicio de un tercero, fuera de nuestra infraestructura | Client HTTP ([§8](#8-integraciones-y-orquestación))                                                              | Sí: `external/`            |
+
+Además de pedir algo, el código avisa y coordina:
+
+| Situación                                       | Dentro del dominio                                      | Entre dominios o servicios                                               |
+| ----------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Necesito una respuesta ahora.                   | Service del otro módulo.                                | Contrato o client.                                                       |
+| Solo aviso que algo pasó.                       | Evento ([§11](#11-eventos)).                            | Evento: en memoria dentro del monolito, por broker entre microservicios. |
+| Escribo en varios lugares, con posible reversa. | `orchestrator/` ([§8.6](#86-orquestación-de-procesos)). | `orchestrator/` del dominio dueño del proceso.                           |
+
+`integrations/` está en la raíz del dominio, nunca dentro de un módulo: `src/integrations/` en un
+`ms-` y `src/domains/<d>/integrations/` en un `mm-`.
+
 ## 1. Principios
 
 1. **Por módulo de dominio; dentro, por rol técnico.** Todo lo de una capacidad vive en su carpeta
@@ -36,7 +60,8 @@ extracción sea mover una carpeta.
 8. **Extender copiando el módulo de ejemplo.** Un módulo nuevo nace de la plantilla; no se crean
    capas ni carpetas que el módulo no necesita todavía.
 9. **Solo `integrations/` sale del servicio.** Toda llamada a otro servicio pasa por
-   `integrations/`; ningún módulo abre una conexión HTTP por su cuenta
+   `integrations/`: por `internal/` si es de nuestra infraestructura y por `external/` si es de un
+   tercero. Ningún módulo abre una conexión HTTP por su cuenta
    ([§8](#8-integraciones-y-orquestación)).
 
 ## 2. Contexto
@@ -53,11 +78,13 @@ flowchart LR
         DOWN("«component»<br/>Servicios que consume")
         DB[("Base de datos<br/>propia")]
     end
+    EXTS("«component»<br/>Servicios externos<br/>fuera de nuestra infraestructura")
 
     C -- "HTTPS + token" --> GW
     GW -- "/api/v1/…" --> MS
     UP -- "/api/v1/… · mTLS" --> MS
-    MS -- "integrations · HTTP" --> DOWN
+    MS -- "integrations/internal · HTTP" --> DOWN
+    MS -- "integrations/external · HTTPS" --> EXTS
     DOWN -. "eventos, nunca HTTP de vuelta" .-> MS
     MS -- "lee y escribe" --> DB
 
@@ -65,7 +92,7 @@ flowchart LR
     classDef infra fill:#ded6ce,stroke:#494238,stroke-width:2px,color:#3c4747
     classDef main fill:#efe2c0,stroke:#494238,stroke-width:3px,color:#3c4747
     classDef pkg fill:transparent,stroke:#8a857d,stroke-width:1.5px,stroke-dasharray:5 4
-    class C,UP,DOWN external
+    class C,UP,DOWN,EXTS external
     class GW,DB infra
     class MS main
     class PUB,INT pkg
@@ -77,7 +104,8 @@ flowchart LR
   pública y la interna y enruta hacia la API (`/api/v1/…`) de cada microservicio.
 - Las probes de salud (`/health`) quedan fuera del prefijo y de la versión de la API.
 - Lo que entra de otros servicios usa la misma API de los módulos; lo que sale hacia ellos pasa por
-  `integrations/` ([§8](#8-integraciones-y-orquestación)).
+  `integrations/`: `internal/` hacia servicios de nuestra infraestructura y `external/` hacia
+  servicios de terceros ([§8](#8-integraciones-y-orquestación)).
 - Un mismo servicio no puede estar a ambos lados con llamadas síncronas: si este microservicio lo
   consume, la dirección de vuelta va por eventos ([§8.4](#84-reglas), regla 13;
   [§11](#11-eventos)).
@@ -90,7 +118,7 @@ flowchart TB
     MOD("<b>modules</b><br/>una carpeta por capacidad de dominio<br/>A usa el contrato público de B, sin ciclos")
     HEALTH("<b>health</b><br/>probes")
     ORCH("<b>orchestrator</b> (opcional)<br/>procesos de varios pasos<br/>coordina módulos e integraciones")
-    ORC("<b>integrations</b><br/>un módulo por dominio externo<br/>única salida hacia otros servicios")
+    ORC("<b>integrations</b><br/>internal · external<br/>única salida hacia otros servicios")
     COMMON("<b>common</b><br/>contrato de respuesta · excepciones<br/>paginación · guards · decoradores")
     CONFIG("<b>config</b><br/>entorno validado · conexión a BD · logger")
 
@@ -102,7 +130,7 @@ flowchart TB
     BOOT -- "configura con" --> CONFIG
     BOOT -- "aplica" --> COMMON
     MOD -- "usa" --> COMMON
-    MOD -- "pide datos externos" --> ORC
+    MOD -- "pide datos u operaciones" --> ORC
     ORC -- "usa" --> COMMON
     COMMON -. "solo el enum de entornos" .-> CONFIG
 
@@ -123,15 +151,15 @@ flowchart TB
     linkStyle default stroke-dasharray:6 4
 ```
 
-| Capa           | Responsabilidad                                                                                                                                                              | Puede depender de                                             | No depende de                                                    |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `bootstrap`    | Arrancar, aplicar lo transversal (seguridad, validación, sobre, errores) y registrar.                                                                                        | `modules`, `orchestrator`, `health`, `common`, `config`       | —                                                                |
-| `orchestrator` | Coordinar un proceso de varios pasos que no pertenece a un solo módulo (opcional).                                                                                           | contrato público de los módulos, `integrations`, `common`     | Piezas internas de los módulos; otro orchestrator                |
-| `modules`      | Implementar cada capacidad de dominio.                                                                                                                                       | `common`, contrato público de otro módulo y de `integrations` | `orchestrator`; piezas internas de otro módulo; `config` directo |
-| `integrations` | Consumir lo que está fuera del dominio y entregarlo como tipos propios: otros servicios. En un [monolito modular](modular-monolith.md#3-capas), también otros dominios. | `common`, `ConfigService`                                     | `modules`, `orchestrator`                                        |
-| `health`       | Informar si el proceso y sus dependencias responden.                                                                                                                         | `common`                                                      | `modules`                                                        |
-| `common`       | Piezas transversales sin dominio: sobre de respuesta, excepciones, paginación, guards.                                                                                       | `config` (solo el enum de entornos)                           | `modules`, `orchestrator`, `integrations`                        |
-| `config`       | Leer y validar el entorno; construir conexión a BD y logger.                                                                                                                 | —                                                             | `modules`, `orchestrator`, `integrations`, `common`              |
+| Capa           | Responsabilidad                                                                                                                                                                                                                   | Puede depender de                                             | No depende de                                                    |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `bootstrap`    | Arrancar, aplicar lo transversal (seguridad, validación, sobre, errores) y registrar.                                                                                                                                             | `modules`, `orchestrator`, `health`, `common`, `config`       | —                                                                |
+| `orchestrator` | Coordinar un proceso de varios pasos que no pertenece a un solo módulo (opcional).                                                                                                                                                | contrato público de los módulos, `integrations`, `common`     | Piezas internas de los módulos; otro orchestrator                |
+| `modules`      | Implementar cada capacidad de dominio.                                                                                                                                                                                            | `common`, contrato público de otro módulo y de `integrations` | `orchestrator`; piezas internas de otro módulo; `config` directo |
+| `integrations` | Consumir lo que está fuera del servicio y entregarlo como tipos propios: servicios propios (`internal/`) y de terceros (`external/`). En un [monolito modular](modular-monolith.md#3-capas), también otros dominios (`domains/`). | `common`, `ConfigService`                                     | `modules`, `orchestrator`                                        |
+| `health`       | Informar si el proceso y sus dependencias responden.                                                                                                                                                                              | `common`                                                      | `modules`                                                        |
+| `common`       | Piezas transversales sin dominio: sobre de respuesta, excepciones, paginación, guards.                                                                                                                                            | `config` (solo el enum de entornos)                           | `modules`, `orchestrator`, `integrations`                        |
+| `config`       | Leer y validar el entorno; construir conexión a BD y logger.                                                                                                                                                                      | —                                                             | `modules`, `orchestrator`, `integrations`, `common`              |
 
 Un módulo no lee `process.env`: recibe la configuración por `ConfigService` o por parámetros. La
 única excepción hacia `config` desde `common` es el enum de entornos que usa el filtro de errores
@@ -329,14 +357,14 @@ El módulo `resource` del template tiene todo salvo `libs/` y `events/`.
 
 ### 4.9. Cómo crece un módulo
 
-| Etapa        | Cuándo                                                       | Carpetas                                      | Qué cambia                                                                                          |
-| ------------ | ------------------------------------------------------------ | --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Contrato     | El contrato está acordado y se publica antes que la lógica.  | Archivos principales + `models/`              | El module registra controller y service. El service devuelve stubs tipados con `TODO(<requisito>)`. |
-| Persistencia | Hay datos propios que leer o escribir, sin reglas.           | + `entities/` · `repositories/` · `mappers/`  | El module importa `TypeOrmModule.forFeature` y registra repository y mapper. Se acaban los stubs.   |
-| Reglas       | Hay un `if` de negocio, un cálculo o una máquina de estados. | + `business/`                                 | El module registra el business. El service encadena `init(…).regla()` en vez de decidir.            |
-| —            | Hace falta un cálculo puro genérico, sin regla de negocio.   | + `libs/` (en cualquier etapa)                | Nada en el module: los libs no se registran.                                                        |
-| —            | Hace falta un dato o una acción de otro servicio.            | Ninguna (en cualquier etapa)                  | El module importa el módulo de `integrations/`; el service llama al client antes de `init()` (§8).  |
-| —            | Solo se combinan datos de otros módulos.                     | Archivos principales + `models/`, sin entidad | El module importa los módulos dueños; el service usa sus services exportados.                       |
+| Etapa        | Cuándo                                                       | Carpetas                                      | Qué cambia                                                                                                                |
+| ------------ | ------------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Contrato     | El contrato está acordado y se publica antes que la lógica.  | Archivos principales + `models/`              | El module registra controller y service. El service devuelve stubs tipados con `TODO(<requisito>)`.                       |
+| Persistencia | Hay datos propios que leer o escribir, sin reglas.           | + `entities/` · `repositories/` · `mappers/`  | El module importa `TypeOrmModule.forFeature` y registra repository y mapper. Se acaban los stubs.                         |
+| Reglas       | Hay un `if` de negocio, un cálculo o una máquina de estados. | + `business/`                                 | El module registra el business. El service encadena `init(…).regla()` en vez de decidir.                                  |
+| —            | Hace falta un cálculo puro genérico, sin regla de negocio.   | + `libs/` (en cualquier etapa)                | Nada en el module: los libs no se registran.                                                                              |
+| —            | Hace falta un dato o una acción de otro servicio.            | Ninguna (en cualquier etapa)                  | El module importa el módulo de `integrations/internal/` o `external/`; el service llama al client antes de `init()` (§8). |
+| —            | Solo se combinan datos de otros módulos.                     | Archivos principales + `models/`, sin entidad | El module importa los módulos dueños; el service usa sus services exportados.                                             |
 
 ## 5. Roles de los elementos
 
@@ -701,7 +729,7 @@ sequenceDiagram
 
 Dos piezas opcionales viven en paralelo a `modules/`, y cada una tiene una sola responsabilidad:
 
-| Carpeta         | Responsabilidad                                                         | Posición                                                 | Nace cuando                                                   |
+| Carpeta         | Responsabilidad                                                         | Posición                                                 | Se usa cuando                                                 |
 | --------------- | ----------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------- |
 | `integrations/` | Llamar a otros servicios y entregar sus datos como tipos propios.       | **Debajo** de los módulos: ellos la usan.                | Aparece la primera llamada a otro servicio.                   |
 | `orchestrator/` | Coordinar un proceso de varios pasos que no pertenece a un solo módulo. | **Encima** de los módulos: los usa, ellos no la conocen. | Un proceso escribe en varios módulos o necesita compensación. |
@@ -711,14 +739,16 @@ flowchart TB
     ORCH("«package» orchestrator/<br/>procesos (opcional)")
     MOD("«package» modules/")
     INT("«package» integrations/<br/>salida (opcional)")
-    EXT("«component»<br/>otros servicios")
+    INTS("«component»<br/>servicios internos<br/>nuestra infraestructura")
+    EXT("«component»<br/>servicios externos<br/>terceros")
 
     ORCH -- "service · contrato público" --> MOD
     ORCH -- "client" --> INT
     MOD -- "client" --> INT
-    INT -- "HTTP" --> EXT
+    INT -- "internal · HTTP" --> INTS
     MOD -. "✗" .-> ORCH
     INT -. "✗" .-> MOD
+    INT -- "external · HTTPS" --> EXT
 
     classDef modules fill:#efe2c0,stroke:#494238,stroke-width:2px,color:#3c4747
     classDef orchestrator fill:#ffd7dd,stroke:#494238,stroke-width:2px,color:#3c4747
@@ -727,7 +757,7 @@ flowchart TB
     class MOD modules
     class ORCH orchestrator
     class INT integrations
-    class EXT external
+    class INTS,EXT external
     linkStyle default stroke-dasharray:6 4
     linkStyle 4,5 stroke:#dc2626,stroke-width:2px,color:#dc2626
 ```
@@ -738,36 +768,58 @@ Las §8.1 a §8.5 describen `integrations/`; la §8.6, `orchestrator/`.
 
 Cuando un módulo necesita un dato o una acción de otro servicio, no lo llama por su cuenta: lo pide
 a `integrations/`, la única puerta de salida del microservicio. Es a los otros servicios lo que el
-repository es a la base de datos. Por dentro se organiza en módulos, **uno por dominio externo**
-(`academic`, `billing`): cada carpeta es dueña de lo suyo y crece sin mezclarse con las demás.
+repository es a la base de datos. Se divide según **quién es dueño del servicio** al que se llama:
+
+| Carpeta     | Para qué                                                                                         | El origen es                                                                    | Ejemplo               |
+| ----------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | --------------------- |
+| `internal/` | Solicitar datos u operar con otros microservicios nuestros, de nuestro dominio o de otros.       | Un microservicio nuestro, desplegado aparte, dentro de nuestra infraestructura. | `academic`, `billing` |
+| `external/` | Solicitar datos u operar con servicios externos (cobrar, enviar un correo, firmar un documento). | Un servicio de un tercero, fuera de nuestra infraestructura.                    | `payments`, `mailer`  |
+
+El criterio es la propiedad, no la red: un servicio nuestro es interno aunque se llame por una URL
+pública, y el de un tercero es externo aunque llegue por una red privada. Dentro de cada carpeta hay
+un módulo **por origen**: el dominio en `internal/` y el proveedor o capacidad en `external/`. Cada
+uno es dueño de lo suyo y crece sin mezclarse con los demás. Lo que otro módulo de este mismo
+servicio ofrece no es una integración: se usa su contrato público ([§6.1](#61-dependencias-entre-módulos)).
 
 ```
 src/integrations/
 ├── common/                                 # base HTTP compartida; solo la usa integrations
-│   ├── http-client.factory.ts              # baseUrl · timeout · x-request-id · identidad
-│   └── external-error.mapper.ts            # respuesta externa → excepción de dominio
-├── academic/                               # un módulo por dominio externo
-│   ├── academic-integration.module.ts      # registra y exporta solo el client
-│   ├── academic.client.ts                  # métodos por capacidad: getCourse, getCourses
-│   ├── __tests__/                          # un spec por capacidad + tabla de errores
-│   ├── testing/                            # fixtures del contrato del proveedor y scopes de nock
-│   ├── mappers/
-│   │   └── academic.mapper.ts              # forma externa → tipo propio
-│   └── models/
-│       ├── course.ts                       # público: lo que recibe el módulo
-│       └── responses/                      # privado: la forma cruda del otro servicio
-│           └── course.response.ts
-└── billing/
-    └── …
+│   ├── http-client.factory.ts              # baseUrl · timeout · cabeceras según el tipo de origen
+│   └── external-error.mapper.ts            # respuesta remota → excepción de dominio
+├── internal/                               # servicios de nuestra infraestructura
+│   ├── academic/                           # un módulo por dominio
+│   │   ├── academic-integration.module.ts  # registra y exporta solo el client
+│   │   ├── academic.client.ts              # métodos por capacidad: getCourse, getCourses
+│   │   ├── __tests__/                      # un spec por capacidad + tabla de errores
+│   │   ├── testing/                        # fixtures del contrato del proveedor y scopes de nock
+│   │   ├── mappers/
+│   │   │   └── academic.mapper.ts          # forma remota → tipo propio
+│   │   └── models/
+│   │       ├── course.ts                   # público: lo que recibe el módulo
+│   │       └── responses/                  # privado: la forma cruda del otro servicio
+│   │           └── course.response.ts
+│   └── billing/
+│       └── …
+└── external/                               # servicios de terceros
+    └── payments/                           # un módulo por proveedor o capacidad: misma anatomía
+        ├── payments-integration.module.ts
+        ├── payments.client.ts              # métodos por capacidad: createCharge, getCharge
+        └── …
 ```
 
-| Pieza                             | Responsabilidad                                                                                                                          |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `<dominio>-integration.module.ts` | Importa `HttpModule` con la URL base y el timeout del dominio leídos de `ConfigService`. Registra y **exporta solo el client**.          |
-| `<dominio>.client.ts`             | Métodos por **capacidad** que necesita este microservicio (`getCourse`), no un espejo de los endpoints del otro. Devuelve tipos propios. |
-| `mappers/<dominio>.mapper.ts`     | Traduce la forma externa al tipo propio. Es el único lugar que conoce cómo responde el otro servicio.                                    |
-| `models/`                         | Los tipos propios (públicos) y, en `responses/`, las formas crudas del otro servicio (privadas).                                         |
-| `common/`                         | Lo que se repite en toda llamada: cabeceras, timeout y traducción de errores. Cada client solo declara sus llamadas.                     |
+En un [monolito modular](modular-monolith.md#6-integraciones-la-única-entrada-de-lo-ajeno) hay además una carpeta `domains/` para los otros dominios del
+mismo proceso; un microservicio no la tiene.
+
+`<origen>` es el nombre de la carpeta dentro de `internal/` o `external/`. `common/` queda al nivel de ambas y nace con la primera
+integración.
+
+| Pieza                            | Responsabilidad                                                                                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `<origen>-integration.module.ts` | Importa `HttpModule` con la URL base y el timeout del origen leídos de `ConfigService`. Registra y **exporta solo el client**.           |
+| `<origen>.client.ts`             | Métodos por **capacidad** que necesita este microservicio (`getCourse`), no un espejo de los endpoints del otro. Devuelve tipos propios. |
+| `mappers/<origen>.mapper.ts`     | Traduce la forma remota al tipo propio. Es el único lugar que conoce cómo responde el otro servicio.                                     |
+| `models/`                        | Los tipos propios (públicos) y, en `responses/`, las formas crudas del otro servicio (privadas).                                         |
+| `common/`                        | Lo que se repite en toda llamada: cabeceras, timeout y traducción de errores. Cada client solo declara sus llamadas.                     |
 
 Una integración no tiene controllers, entidades, base de datos ni reglas de negocio.
 
@@ -784,7 +836,7 @@ sequenceDiagram
     box rgba(249,217,244,0.6) integrations
         participant O as academic.client
     end
-    box rgba(255,217,203,0.6) externo
+    box rgba(222,214,206,0.6) red interna
         participant X as ms-academic
     end
 
@@ -813,18 +865,21 @@ const course = await this.academic.getCourse(dto.courseId);
 const enrollment = this.business.init(dto, course).validarCupo().getEntity();
 ```
 
-El service trae los datos externos **antes** de `init()`: el business sigue síncrono y sin E/S.
+El service trae los datos remotos **antes** de `init()`: el business sigue síncrono y sin E/S. El uso
+es el mismo con un origen de `external/`; solo cambia la carpeta desde la que se importa.
 
 ### 8.3. Integraciones: cómo crecen
 
 | Situación                                      | Qué se hace                                                                                 |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Primera llamada a otro servicio.               | Nace `integrations/` con `common/` y el módulo de ese dominio.                              |
-| Primera llamada a un dominio externo nuevo.    | Nace `integrations/<dominio>/`.                                                             |
-| Un dominio externo suma muchas capacidades.    | Su módulo se divide en un client por capacidad (`courses.client.ts`, `sections.client.ts`). |
-| El otro servicio se divide en dos despliegues. | El módulo del dominio apunta a dos URLs; los módulos que lo usan no cambian.                |
+| Primera llamada a otro servicio.               | Nacen `integrations/common/` y el módulo del origen en `internal/` o `external/`.           |
+| Primera llamada a un origen nuevo.             | Nace `integrations/internal/<dominio>/` o `integrations/external/<proveedor>/`.             |
+| Un origen suma muchas capacidades.             | Su módulo se divide en un client por capacidad (`courses.client.ts`, `sections.client.ts`). |
+| El otro servicio se divide en dos despliegues. | El módulo del origen apunta a dos URLs; los módulos que lo usan no cambian.                 |
 
-Un microservicio que no habla con nadie no tiene `integrations/`.
+Un proyecto nuevo nace con `integrations/internal/`, `integrations/external/` y `orchestrator/`
+vacías (un `.gitkeep` en cada una), para que el lugar de cada pieza esté a la vista. Los módulos,
+clients y procesos se crean solo cuando hacen falta.
 
 ### 8.4. Reglas
 
@@ -834,19 +889,25 @@ Un microservicio que no habla con nadie no tiene `integrations/`.
    ni un cliente HTTP.
 2. Los módulos y el orchestrator usan `integrations/`; `integrations/` nunca importa `modules/` ni
    `orchestrator/`.
-3. Un módulo de `integrations/` representa un **dominio externo**, no un host ni una URL.
-4. Los módulos de `integrations/` no se importan entre sí (salvo `common/`). Si una operación
-   necesita dos dominios externos, los combina el service del módulo o el orchestrator.
+3. Un módulo de `integrations/` representa un **origen** (un dominio en `internal/`, un proveedor o
+   capacidad en `external/`), no un host ni una URL, y vive en una sola de las dos carpetas.
+4. Los módulos de `integrations/` no se importan entre sí (salvo `common/`), tampoco entre
+   `internal/` y `external/`. Si una operación necesita dos orígenes, los combina el service del
+   módulo o el orchestrator.
 5. El contrato público de un módulo de `integrations/` es su client y los tipos de `models/` fuera
    de `responses/`. El mapper y las formas crudas son privados.
 
 **Cada llamada**
 
-6. Tiene timeout. La URL y el timeout de cada dominio se declaran en el contrato de entorno
-   (`<DOMINIO>_URL`, `<DOMINIO>_TIMEOUT_MS`) y se validan al arrancar.
-7. Propaga `x-request-id` y la identidad del usuario. `common/` los toma del contexto de la
-   petición (`AsyncLocalStorage`); el módulo no pasa cabeceras. Fuera de una petición (un job, un
-   consumidor de eventos), se envía la identidad propia del servicio.
+6. Tiene timeout. La URL y el timeout de cada origen se declaran en el contrato de entorno
+   (`<ORIGEN>_URL`, `<ORIGEN>_TIMEOUT_MS`) y se validan al arrancar.
+7. Las cabeceras dependen del tipo de origen y las pone `common/`; el módulo no pasa cabeceras.
+   - **`internal/`:** propaga `x-request-id` y la identidad del usuario, tomados del contexto de la
+     petición (`AsyncLocalStorage`). Fuera de una petición (un job, un consumidor de eventos), se
+     envía la identidad propia del servicio.
+   - **`external/`:** se autentica con las credenciales del proveedor, declaradas y validadas en el
+     entorno. **Nunca** reenvía el token ni la identidad del usuario fuera de nuestra
+     infraestructura; el `x-request-id` queda en nuestros logs.
 8. Solo se reintentan las lecturas idempotentes, como máximo una vez. Una escritura nunca se
    reintenta.
 9. Si se necesitan varios recursos, se piden en una sola llamada (`getCourses(ids)`), nunca con una
@@ -854,10 +915,10 @@ Un microservicio que no habla con nadie no tiene `integrations/`.
 
 **Errores**
 
-10. La respuesta del otro servicio se traduce a una excepción de dominio en
+10. La respuesta del otro servicio, interno o externo, se traduce a una excepción de dominio en
     `common/external-error.mapper.ts`:
 
-| Respuesta externa              | Excepción                                                 | HTTP hacia el cliente          |
+| Respuesta remota               | Excepción                                                 | HTTP hacia el cliente          |
 | ------------------------------ | --------------------------------------------------------- | ------------------------------ |
 | 404 de un recurso que se buscó | `EntityNotFoundException`                                 | 404                            |
 | 400 · 422                      | `BusinessRuleViolationException`, con el mensaje recibido | 422                            |
@@ -871,13 +932,13 @@ Un microservicio que no habla con nadie no tiene `integrations/`.
 12. Si el negocio exige una escritura síncrona en otro servicio, se hace **después** de confirmar lo
     local. Si falla, lo local se deshace explícitamente o queda marcado como pendiente; nunca se
     ignora en silencio.
-13. Las llamadas síncronas entre servicios no forman ciclos. Si `ms-a` llama a `ms-b`, `ms-b` se
-    entera de `ms-a` por eventos.
+13. Las llamadas síncronas entre servicios internos no forman ciclos. Si `ms-a` llama a `ms-b`,
+    `ms-b` se entera de `ms-a` por eventos.
 
 **Lo que entra**
 
-14. Si otro servicio necesita algo de este, llama a la API normal de sus módulos. `integrations/`
-    solo maneja lo que sale.
+14. Si otro servicio, interno o externo (un webhook), necesita algo de este, llama a la API de sus
+    módulos. `integrations/` solo maneja lo que sale.
 
 ### 8.5. Integraciones: pruebas
 
@@ -997,7 +1058,9 @@ flowchart TB
     K -- "lógica de negocio" --> BZ("business/")
     K -- "cálculo puro genérico" --> LB("libs/")
     K -- "consulta o guarda" --> RP("repositories/")
-    K -- "llama a otro servicio" --> OR("integrations/&lt;dominio&gt;/")
+    K -- "llama a otro servicio" --> W{"¿De quién es<br/>el servicio?"}
+    W -- "nuestro" --> OI("integrations/internal/&lt;dominio&gt;/")
+    W -- "de un tercero" --> OE("integrations/external/&lt;proveedor&gt;/")
     K -- "entidad → salida" --> MP("mappers/")
     K -- "DTO, enum, interfaz,<br/>tipo o constante" --> DT("models/")
     K -- "forma en la BD" --> EN("entities/")
@@ -1018,7 +1081,7 @@ flowchart TB
     classDef decision fill:#eeeae4,stroke:#494238,stroke-width:2px,color:#3c4747
     class NEW modules
     class OC orchestrator
-    class OR integrations
+    class OI,OE integrations
     class COM common
     class CFG config
     class CT controller
@@ -1029,7 +1092,7 @@ flowchart TB
     class EN entity
     class MP mapper
     class DT models
-    class Q,T,O,K decision
+    class Q,T,O,K,W decision
     linkStyle default stroke-dasharray:6 4
 ```
 
@@ -1068,30 +1131,30 @@ exactamente. La sección indica dónde está explicada. `arch:check` es la verif
 grafo de dependencias (dependency-cruiser y reglas de ESLint); mientras un proyecto no la tenga, esas
 reglas se verifican por revisión.
 
-| Regla  | Descripción                                                                                                                                                                                                                                     | Sección                                                                       | Cómo se verifica                |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------- |
-| MS-R01 | Un módulo por capacidad del dominio; todo lo de esa capacidad vive en su carpeta de `modules/`, y dentro cada pieza tiene su rol fijo.                                                                                                          | [§1](#1-principios), [§4](#4-anatomía-de-un-módulo)                           | Revisión                        |
-| MS-R02 | Las capas dependen en una sola dirección, según la tabla de la §3. `common` solo usa de `config` el enum de entornos.                                                                                                                           | [§3](#3-capas)                                                                | `arch:check`                    |
-| MS-R03 | Ningún módulo, integración ni orquestador lee `process.env`: recibe la configuración por `ConfigService` o por parámetros.                                                                                                                      | [§3](#3-capas)                                                                | `arch:check` (ESLint)           |
-| MS-R04 | El contrato público de un módulo es su service exportado y `models/dto` y `models/enums`. El `*.module.ts` exporta solo el service; lo demás es privado.                                                                                        | [§6](#6-reglas-de-dependencia-y-privacidad)                                   | `arch:check` + revisión         |
-| MS-R05 | El grafo entre módulos no tiene ciclos. `forwardRef` no se usa para esconder uno: la pieza común baja a otro módulo o a `common`.                                                                                                               | [§6.1](#61-dependencias-entre-módulos)                                        | `arch:check`                    |
-| MS-R06 | El controller declara rutas, valida con DTOs y pipes e inyecta solo el service de su módulo; su contrato HTTP está en `openapi/openapi.yaml`. Devuelve el dato plano: no arma el sobre ni captura excepciones.                                                                        | [§4.1](#41-archivos-principales)                                              | Revisión                        |
-| MS-R07 | El service coordina repository, business, mapper, otros módulos e integraciones; no decide, no consulta y no calcula.                                                                                                                           | [§4.1](#41-archivos-principales)                                              | Revisión                        |
-| MS-R08 | Solo el repository inyecta `Repository<T>`, `DataSource` o `EntityManager`. Hay uno por entidad.                                                                                                                                                | [§4.4](#44-repositories-consultas)                                            | `arch:check`                    |
-| MS-R09 | El repository falla pronto: buscar por identificador devuelve `Promise<T>` o lanza `EntityNotFoundException`; un duplicado lanza `DuplicateEntityException`; un listado devuelve `PaginatedResultDto<T>`.                                       | [§4.4](#44-repositories-consultas)                                            | Revisión + tests                |
-| MS-R10 | La entidad usa tipos portables entre motores y no sale del módulo. La salida es siempre un DTO, y solo el mapper lo arma.                                                                                                                       | [§4.3](#43-entities-modelo-de-persistencia), [§4.5](#45-mappers-entidad--dto) | `arch:check` + revisión         |
-| MS-R11 | `models/` solo contiene definiciones, sin lógica ni E/S, y no importa ninguna otra pieza del módulo.                                                                                                                                            | [§4.2](#42-models-dtos-enums-interfaces-tipos-y-constantes)                   | `arch:check`                    |
-| MS-R12 | El DTO de actualización es `PartialType(OmitType(Create…, inmutables))` sin redeclarar campos; el de listado extiende `PaginationQueryDto`. Si un OpenAPI externo fija los DTOs, manda el contrato.                                             | [§4.2](#42-models-dtos-enums-interfaces-tipos-y-constantes)                   | Revisión + `tsc`                |
-| MS-R13 | El business concentra las reglas del módulo con interfaz fluida (`init` → reglas → terminal), es síncrono y sin E/S, guarda los parámetros de negocio como constantes propias y lanza `BusinessRuleViolationException`. Su spec es obligatorio. | [§4.6](#46-business-reglas-de-negocio)                                        | Revisión + tests                |
-| MS-R14 | Un lib es un cálculo puro genérico: determinista, síncrono, sin estado, sin regla de negocio y sin registrarse como provider. Si lo necesita más de un módulo, baja a `common`.                                                                 | [§4.7](#47-libs-cálculos-puros-genéricos)                                     | Revisión + tests                |
-| MS-R15 | Las capas lanzan excepciones de dominio; solo el filtro global las traduce a HTTP. Nadie lanza `HttpException` por una regla de negocio.                                                                                                        | [§1](#1-principios), [§7.3](#73-errores)                                      | Revisión                        |
-| MS-R16 | Éxitos y errores salen con el mismo sobre, armado por el interceptor y el filtro globales.                                                                                                                                                      | [§1](#1-principios), [§7](#7-flujo-de-una-petición)                           | Revisión + e2e                  |
-| MS-R17 | Solo `integrations/` llama a otros servicios: ningún módulo ni orquestador importa `HttpModule`, `HttpService` ni un cliente HTTP.                                                                                                              | [§8.4](#84-reglas)                                                            | `arch:check`                    |
-| MS-R18 | `integrations/` no importa `modules/` ni `orchestrator/`; tiene un módulo por dominio externo, sus módulos no se importan entre sí salvo `common/`, y su contrato público es el client y los tipos fuera de `responses/`.                       | [§8.1](#81-integraciones-estructura), [§8.4](#84-reglas)                      | `arch:check`                    |
-| MS-R19 | Cada llamada externa tiene timeout y URL declarados y validados en el entorno, propaga `x-request-id` y la identidad, reintenta solo lecturas idempotentes (una vez) y pide por lote.                                                           | [§8.4](#84-reglas)                                                            | Revisión + tests del client     |
-| MS-R20 | Los errores de otro servicio se traducen a excepciones de dominio en `external-error.mapper.ts`, según la tabla de la §8.4.                                                                                                                     | [§8.4](#84-reglas)                                                            | Tests del client                |
-| MS-R21 | No hay transacciones entre servicios: lo remoto se escribe después de confirmar lo local y su fallo se deshace o queda pendiente. Las llamadas síncronas entre servicios no forman ciclos.                                                      | [§8.4](#84-reglas)                                                            | Revisión                        |
-| MS-R22 | Un orquestador existe solo para procesos que escriben en varios módulos o compensan; coordina sin decidir, tiene su propio controller, nadie lo importa y no llama a otro orquestador.                                                          | [§8.6](#86-orquestación-de-procesos)                                          | `arch:check` + revisión + tests |
-| MS-R23 | Hay tres entornos (`dev`, `qa`, `prod`); toda variable se valida en un solo contrato; lo peligroso solo lo habilita el entorno y una variable solo puede apagarlo.                                                                              | [§9](#9-arranque-y-entornos)                                                  | Tests de config                 |
-| MS-R24 | Un evento se nombra `<dominio>.<entidad>.<hecho en pasado>`, su esquema vive en `events/` del módulo dueño, lleva el contenido mínimo y se consume de forma idempotente.                                                                        | [§11](#11-eventos)                                                            | Revisión                        |
-| MS-R25 | `tsc`, lint, tests y `arch:check` corren en CI y bloquean la integración.                                                                                                                                                                       | —                                                                             | Pipeline                        |
+| Regla  | Descripción                                                                                                                                                                                                                                                                                   | Sección                                                                       | Cómo se verifica                |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------- |
+| MS-R01 | Un módulo por capacidad del dominio; todo lo de esa capacidad vive en su carpeta de `modules/`, y dentro cada pieza tiene su rol fijo.                                                                                                                                                        | [§1](#1-principios), [§4](#4-anatomía-de-un-módulo)                           | Revisión                        |
+| MS-R02 | Las capas dependen en una sola dirección, según la tabla de la §3. `common` solo usa de `config` el enum de entornos.                                                                                                                                                                         | [§3](#3-capas)                                                                | `arch:check`                    |
+| MS-R03 | Ningún módulo, integración ni orquestador lee `process.env`: recibe la configuración por `ConfigService` o por parámetros.                                                                                                                                                                    | [§3](#3-capas)                                                                | `arch:check` (ESLint)           |
+| MS-R04 | El contrato público de un módulo es su service exportado y `models/dto` y `models/enums`. El `*.module.ts` exporta solo el service; lo demás es privado.                                                                                                                                      | [§6](#6-reglas-de-dependencia-y-privacidad)                                   | `arch:check` + revisión         |
+| MS-R05 | El grafo entre módulos no tiene ciclos. `forwardRef` no se usa para esconder uno: la pieza común baja a otro módulo o a `common`.                                                                                                                                                             | [§6.1](#61-dependencias-entre-módulos)                                        | `arch:check`                    |
+| MS-R06 | El controller declara rutas, valida con DTOs y pipes e inyecta solo el service de su módulo; su contrato HTTP está en `openapi/openapi.yaml`. Devuelve el dato plano: no arma el sobre ni captura excepciones.                                                                                | [§4.1](#41-archivos-principales)                                              | Revisión                        |
+| MS-R07 | El service coordina repository, business, mapper, otros módulos e integraciones; no decide, no consulta y no calcula.                                                                                                                                                                         | [§4.1](#41-archivos-principales)                                              | Revisión                        |
+| MS-R08 | Solo el repository inyecta `Repository<T>`, `DataSource` o `EntityManager`. Hay uno por entidad.                                                                                                                                                                                              | [§4.4](#44-repositories-consultas)                                            | `arch:check`                    |
+| MS-R09 | El repository falla pronto: buscar por identificador devuelve `Promise<T>` o lanza `EntityNotFoundException`; un duplicado lanza `DuplicateEntityException`; un listado devuelve `PaginatedResultDto<T>`.                                                                                     | [§4.4](#44-repositories-consultas)                                            | Revisión + tests                |
+| MS-R10 | La entidad usa tipos portables entre motores y no sale del módulo. La salida es siempre un DTO, y solo el mapper lo arma.                                                                                                                                                                     | [§4.3](#43-entities-modelo-de-persistencia), [§4.5](#45-mappers-entidad--dto) | `arch:check` + revisión         |
+| MS-R11 | `models/` solo contiene definiciones, sin lógica ni E/S, y no importa ninguna otra pieza del módulo.                                                                                                                                                                                          | [§4.2](#42-models-dtos-enums-interfaces-tipos-y-constantes)                   | `arch:check`                    |
+| MS-R12 | El DTO de actualización es `PartialType(OmitType(Create…, inmutables))` sin redeclarar campos; el de listado extiende `PaginationQueryDto`. Si un OpenAPI externo fija los DTOs, manda el contrato.                                                                                           | [§4.2](#42-models-dtos-enums-interfaces-tipos-y-constantes)                   | Revisión + `tsc`                |
+| MS-R13 | El business concentra las reglas del módulo con interfaz fluida (`init` → reglas → terminal), es síncrono y sin E/S, guarda los parámetros de negocio como constantes propias y lanza `BusinessRuleViolationException`. Su spec es obligatorio.                                               | [§4.6](#46-business-reglas-de-negocio)                                        | Revisión + tests                |
+| MS-R14 | Un lib es un cálculo puro genérico: determinista, síncrono, sin estado, sin regla de negocio y sin registrarse como provider. Si lo necesita más de un módulo, baja a `common`.                                                                                                               | [§4.7](#47-libs-cálculos-puros-genéricos)                                     | Revisión + tests                |
+| MS-R15 | Las capas lanzan excepciones de dominio; solo el filtro global las traduce a HTTP. Nadie lanza `HttpException` por una regla de negocio.                                                                                                                                                      | [§1](#1-principios), [§7.3](#73-errores)                                      | Revisión                        |
+| MS-R16 | Éxitos y errores salen con el mismo sobre, armado por el interceptor y el filtro globales.                                                                                                                                                                                                    | [§1](#1-principios), [§7](#7-flujo-de-una-petición)                           | Revisión + e2e                  |
+| MS-R17 | Solo `integrations/` llama a otros servicios: ningún módulo ni orquestador importa `HttpModule`, `HttpService` ni un cliente HTTP.                                                                                                                                                            | [§8.4](#84-reglas)                                                            | `arch:check`                    |
+| MS-R18 | `integrations/` no importa `modules/` ni `orchestrator/`; se divide en `internal/` (servicios propios) y `external/` (terceros), con un módulo por origen; sus módulos no se importan entre sí salvo `common/`, y su contrato público es el client y los tipos fuera de `responses/`.         | [§8.1](#81-integraciones-estructura), [§8.4](#84-reglas)                      | `arch:check`                    |
+| MS-R19 | Cada llamada remota tiene timeout y URL declarados y validados en el entorno, reintenta solo lecturas idempotentes (una vez) y pide por lote. A `internal/` propaga `x-request-id` y la identidad; a `external/` usa las credenciales del proveedor y nunca reenvía la identidad del usuario. | [§8.4](#84-reglas)                                                            | Revisión + tests del client     |
+| MS-R20 | Los errores de otro servicio se traducen a excepciones de dominio en `external-error.mapper.ts`, según la tabla de la §8.4.                                                                                                                                                                   | [§8.4](#84-reglas)                                                            | Tests del client                |
+| MS-R21 | No hay transacciones entre servicios: lo remoto se escribe después de confirmar lo local y su fallo se deshace o queda pendiente. Las llamadas síncronas entre servicios no forman ciclos.                                                                                                    | [§8.4](#84-reglas)                                                            | Revisión                        |
+| MS-R22 | Un orquestador existe solo para procesos que escriben en varios módulos o compensan; coordina sin decidir, tiene su propio controller, nadie lo importa y no llama a otro orquestador.                                                                                                        | [§8.6](#86-orquestación-de-procesos)                                          | `arch:check` + revisión + tests |
+| MS-R23 | Hay tres entornos (`dev`, `qa`, `prod`); toda variable se valida en un solo contrato; lo peligroso solo lo habilita el entorno y una variable solo puede apagarlo.                                                                                                                            | [§9](#9-arranque-y-entornos)                                                  | Tests de config                 |
+| MS-R24 | Un evento se nombra `<dominio>.<entidad>.<hecho en pasado>`, su esquema vive en `events/` del módulo dueño, lleva el contenido mínimo y se consume de forma idempotente.                                                                                                                      | [§11](#11-eventos)                                                            | Revisión                        |
+| MS-R25 | `tsc`, lint, tests y `arch:check` corren en CI y bloquean la integración.                                                                                                                                                                                                                     | —                                                                             | Pipeline                        |

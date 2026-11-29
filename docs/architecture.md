@@ -864,24 +864,24 @@ flowchart LR
 
 ## Anexo A: verificación
 
-| Comando                          | Verifica                                                                |
-| -------------------------------- | ----------------------------------------------------------------------- |
-| `pnpm build`                     | Tipos y compilación.                                                    |
-| `pnpm lint`                      | ESLint con `recommendedTypeChecked` y Prettier.                         |
-| `pnpm test`                      | Unitarios: business, service, config.                                   |
-| `pnpm test:int`                  | Integración: repositories contra sqlite en memoria (`*.int-spec.ts`).   |
-| `pnpm test:cov`                  | Cobertura por ramas de las piezas unitarias (business, libs, mappers, services); umbral global y por pieza en `jest.config.js`. |
+| Comando                          | Verifica                                                                                                                                      |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm build`                     | Tipos y compilación.                                                                                                                          |
+| `pnpm lint`                      | ESLint con `recommendedTypeChecked` y Prettier.                                                                                               |
+| `pnpm test`                      | Unitarios: business, service, config.                                                                                                         |
+| `pnpm test:int`                  | Integración: repositories contra sqlite en memoria (`*.int-spec.ts`).                                                                         |
+| `pnpm test:cov`                  | Cobertura por ramas de las piezas unitarias (business, libs, mappers, services); umbral global y por pieza en `jest.config.js`.               |
 | `pnpm test:e2e`                  | E2E contra sqlite en memoria: sobre, errores, paginación, portabilidad y contrato OpenAPI (respuestas y rutas contra `openapi/openapi.yaml`). |
-| `pnpm test:mutation`             | Mutación (StrykerJS) de business y libs; ruptura por debajo de 80 % (TD-R12). |
-| `pnpm arch:check`                | Reglas MS-Rnn sobre el grafo de imports (dependency-cruiser), lint de arquitectura y manifiesto. |
-| `pnpm install --frozen-lockfile` | Lockfile sincronizado con `package.json`.                               |
+| `pnpm test:mutation`             | Mutación (StrykerJS) de business y libs; ruptura por debajo de 80 % (TD-R12).                                                                 |
+| `pnpm arch:check`                | Reglas MS-Rnn sobre el grafo de imports (dependency-cruiser), lint de arquitectura y manifiesto.                                              |
+| `pnpm install --frozen-lockfile` | Lockfile sincronizado con `package.json`.                                                                                                     |
 
 ## Anexo B: desvíos conocidos
 
 Estado al 2026-11-18. Cada punto es una diferencia entre este documento y el código.
 
-| Desvío                                                                                                          | Dónde                                 | Efecto                                                                                  |
-| --------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------- |
-| La imagen fija `NODE_ENV=production`, valor que `validateEnv` rechaza.                                          | `Dockerfile` (etapa `runtime`)        | El contenedor solo arranca si se sobrescribe `NODE_ENV` (compose lo hace con `prod`).   |
-| `JwtAuthGuard` es un stub que siempre deja pasar. Está registrado como `APP_GUARD` global, pero sin JWT real.   | `common/guards/jwt-auth.guard.ts`, `app.module.ts` | Ningún endpoint está protegido de verdad; el registro global solo fija la barrera.      |
-| Sin migraciones.                                                                                                | `config/database.config.ts`           | El esquema en `qa`/`prod` se crea por fuera (§16).                                      |
+| Desvío                                                                                                        | Dónde                                              | Efecto                                                                                |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| La imagen fija `NODE_ENV=production`, valor que `validateEnv` rechaza.                                        | `Dockerfile` (etapa `runtime`)                     | El contenedor solo arranca si se sobrescribe `NODE_ENV` (compose lo hace con `prod`). |
+| `JwtAuthGuard` es un stub que siempre deja pasar. Está registrado como `APP_GUARD` global, pero sin JWT real. | `common/guards/jwt-auth.guard.ts`, `app.module.ts` | Ningún endpoint está protegido de verdad; el registro global solo fija la barrera.    |
+| Sin migraciones.                                                                                              | `config/database.config.ts`                        | El esquema en `qa`/`prod` se crea por fuera (§16).                                    |

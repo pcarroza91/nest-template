@@ -3,11 +3,11 @@
 Verificación automática de las reglas de arquitectura: `pnpm arch:check`. Corre tres pasos y falla si
 cualquiera falla:
 
-| Paso                 | Archivo                           | Qué verifica                                                                                                                                                                 |
-| -------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Grafo de imports     | `.dependency-cruiser.cjs`         | MS-R02, R04, R05 (ciclos), R08, R11, R13, R14, R17, R18, R22 y, en mm, AR-03, AR-04 y AR-09                                                                                  |
-| Sintaxis             | `eslint.arch.config.mjs`          | MS-R05 (`forwardRef` fuera de `common/`) y MS-R03 (`process.env` en módulos, integraciones, orquestadores y dominios)                                                        |
-| Manifiesto (solo mm) | `scripts/arch/check-manifest.mjs` | `architecture/domains.json`: dominios existentes, `calls` acíclico (AR-05), integraciones y eventos declarados (AR-04) y ciclos de eventos declarados con su término (AR-06) |
+| Paso                 | Archivo                           | Qué verifica                                                                                                                                                                                                 |
+| -------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Grafo de imports     | `.dependency-cruiser.cjs`         | MS-R02, R04, R05 (ciclos), R08, R11, R13, R14, R17, R18, R22 y, en mm, AR-03, AR-04 y AR-09                                                                                                                  |
+| Sintaxis             | `eslint.arch.config.mjs`          | MS-R05 (`forwardRef` fuera de `common/`) y MS-R03 (`process.env` en módulos, integraciones, orquestadores y dominios)                                                                                        |
+| Manifiesto (solo mm) | `scripts/arch/check-manifest.mjs` | `architecture/domains.json`: dominios existentes, `calls` acíclico (AR-05), orígenes en su carpeta (AR-03), integraciones y eventos declarados (AR-04) y ciclos de eventos declarados con su término (AR-06) |
 
 Cada violación lleva el ID de la regla de la guía (`MS-Rnn` en `docs/architecture/modular-microservice.md`
 §12, `AR-nn` en `docs/architecture/modular-monolith.md` §11).

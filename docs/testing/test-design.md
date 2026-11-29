@@ -533,13 +533,13 @@ src/modules/<x>/
 Una integración agrega sus fixtures, tomados del contrato del proveedor (TD-R16):
 
 ```
-src/integrations/<dominio>/
+src/integrations/{internal,external}/<origen>/
 ├── __tests__/
-│   ├── <dominio>.client.<capacidad>.spec.ts
-│   └── <dominio>.client.errors.spec.ts         # tabla de errores de la MS §8.4 (TD-R13)
+│   ├── <origen>.client.<capacidad>.spec.ts
+│   └── <origen>.client.errors.spec.ts         # tabla de errores de la MS §8.4 (TD-R13)
 └── testing/
     ├── fixtures/<recurso>.response.json
-    └── <dominio>.nock.ts                       # scopes de nock reutilizables
+    └── <origen>.nock.ts                       # scopes de nock reutilizables
 ```
 
 Un orquestador sigue el mismo esquema: `__tests__/<proceso>.orchestrator.<flujo>.spec.ts`, con un
