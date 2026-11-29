@@ -61,7 +61,7 @@ demuestra que `init()` resetea el estado.
 ## En ms y en mm
 
 Igual en ambos. En mm, los datos de otro dominio llegan al business como modelos públicos (tipos de
-`integrations/<origen>/index.ts`), ya obtenidos por el service.
+`integrations/domains/<origen>/index.ts`), ya obtenidos por el service.
 
 ## Plantillas
 

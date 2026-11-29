@@ -45,8 +45,9 @@ Un orquestador solo se propone si un proceso escribe en varios módulos o necesi
 
 ### NEST_BLUEPRINT-05
 
-Toda llamada a otro servicio (y en mm, a otro dominio) se ubica en `integrations/<origen>/`
-(MS-R17, AR-03), nunca en un módulo.
+Todo lo que se consume fuera del dominio se ubica en `integrations/`, nunca en un módulo (MS-R17,
+AR-03): `domains/<d>/` (otro dominio del monolito), `internal/<d>/` (microservicio nuestro) o
+`external/<proveedor>/` (tercero). Entre módulos del mismo dominio se usa el service exportado.
 
 ### NEST_BLUEPRINT-06
 
@@ -55,14 +56,14 @@ desviaciones se listan como hallazgos con su regla, sin corregirlas.
 
 ## En ms y en mm
 
-| Aspecto                     | ms                                               | mm                                                                                                    |
-| --------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Raíz de módulos             | `src/modules/<x>/`                               | `src/domains/<d>/modules/<x>/`                                                                        |
-| Primera decisión            | Qué módulo es dueño                              | Qué **dominio** es dueño; después, qué módulo                                                         |
-| Consumir algo ajeno         | `integrations/<dominio-externo>/`                | `domains/<d>/integrations/<origen>/`, sea otro dominio o un servicio externo (MM §6)                  |
-| Ofrecer algo a otros        | Service exportado + `models/dto`, `models/enums` | Además, `domains/<d>/public/` con un contrato por capacidad (MM §5)                                   |
-| Dependencias entre dominios | —                                                | Contrastar con `architecture/domains.json`; una dependencia nueva es un cambio del manifiesto (MM §8) |
-| Rutas                       | `/api/v1/…`                                      | `/api/<d>/v1/…` (MM §9.6)                                                                             |
+| Aspecto                     | ms                                                     | mm                                                                                                    |
+| --------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Raíz de módulos             | `src/modules/<x>/`                                     | `src/domains/<d>/modules/<x>/`                                                                        |
+| Primera decisión            | Qué módulo es dueño                                    | Qué **dominio** es dueño; después, qué módulo                                                         |
+| Consumir algo ajeno         | `integrations/{internal,external}/<origen>/` (MS §8.1) | `domains/<d>/integrations/{domains,internal,external}/<origen>/` (MM §6)                              |
+| Ofrecer algo a otros        | Service exportado + `models/dto`, `models/enums`       | Además, `domains/<d>/public/` con un contrato por capacidad (MM §5)                                   |
+| Dependencias entre dominios | —                                                      | Contrastar con `architecture/domains.json`; una dependencia nueva es un cambio del manifiesto (MM §8) |
+| Rutas                       | `/api/v1/…`                                            | `/api/<d>/v1/…` (MM §9.6)                                                                             |
 
 ## Procedimiento operativo
 
@@ -128,7 +129,8 @@ especificada, la deja como duda con una opción recomendada.
 
 ## Antipatrones que deben evitarse
 
-- Proponer `business/`, `libs/` u `orchestrator/` "por si acaso".
+- Proponer `business/`, `libs/` o un proceso en `orchestrator/` "por si acaso". Las carpetas
+  `orchestrator/` e `integrations/` vacías del scaffold no son un hallazgo.
 - Ubicar por similitud de nombre en vez de por dueño del dato.
 - Resolver un ciclo con `forwardRef` en vez de bajar la pieza común (MS-R05).
 - Crear un módulo nuevo para algo que es una operación de un módulo existente.

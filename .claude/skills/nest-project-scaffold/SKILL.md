@@ -45,6 +45,13 @@ reglas generadas desde `architecture/domains.json` (MM §8).
 
 El proyecto queda con la compuerta completa en verde antes de entregarse.
 
+### NEST_PROJECT_SCAFFOLD-06
+
+Todo proyecto nace con `orchestrator/` e `integrations/`, aunque estén vacías (MS §8, MM §4): en ms
+bajo `src/`; en mm dentro de cada dominio. Cada carpeta vacía lleva un `.gitkeep`, que se borra al
+agregar el primer archivo. No se crean módulos, clients ni procesos de ejemplo; `integrations/common/`
+nace con la primera integración.
+
 ## Procedimiento operativo
 
 ### Comunes
@@ -59,9 +66,20 @@ El proyecto queda con la compuerta completa en verde antes de entregarse.
 
 ### ms-<dominio>
 
-- La estructura es la del template: `src/modules/`, `integrations/` y `orchestrator/` solo cuando
-  hagan falta.
-- Primer módulo con `nest-module-generator`.
+```
+src/
+├── modules/
+├── integrations/
+│   ├── internal/.gitkeep             # microservicios nuestros
+│   └── external/.gitkeep             # terceros
+├── orchestrator/.gitkeep
+├── common/
+├── config/
+└── health/
+```
+
+1. Crear las carpetas de la directriz 06.
+2. Primer módulo con `nest-module-generator`.
 
 ### mm-<nombre>
 
@@ -72,13 +90,19 @@ src/
 │   └── <d>/
 │       ├── <d>-domain.module.ts      # importa sus módulos y el RouterModule del dominio
 │       ├── modules/
+│       ├── integrations/
+│       │   ├── domains/.gitkeep      # otros dominios del monolito
+│       │   ├── internal/.gitkeep     # microservicios nuestros
+│       │   └── external/.gitkeep     # terceros
+│       ├── orchestrator/.gitkeep
 │       └── migrations/
 ├── common/
 ├── config/
 └── app.module.ts                     # importa los <d>-domain.module
 ```
 
-1. Crear `src/domains/<d>/` por cada dominio inicial con su `<d>-domain.module.ts`:
+1. Crear `src/domains/<d>/` por cada dominio inicial, con las carpetas de la directriz 06 y su
+   `<d>-domain.module.ts`:
 
    ```ts
    @Module({
@@ -103,6 +127,7 @@ src/
 ## Criterios de aceptación
 
 - No quedan referencias a `ms-template` ni a `resource` (salvo decisión explícita).
+- `orchestrator/` e `integrations/` existen con sus subcarpetas y quedan versionadas por git.
 - `pnpm skills:check` y la compuerta completa pasan, incluido `arch:check`.
 - En mm, cada dominio tiene su módulo, sus rutas bajo `/api/<d>/v1`, su YAML en `openapi/` y su entrada en el manifiesto.
 - `openapi/` solo describe las rutas del proyecto y `pnpm test:e2e` (con el test de contrato) pasa.

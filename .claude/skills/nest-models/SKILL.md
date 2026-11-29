@@ -70,7 +70,7 @@ módulo (MS-R04). Los umbrales y tasas de negocio no van a `constants/`: son del
 | Ubicación                           | `src/modules/<x>/models/`    | `src/domains/<d>/modules/<x>/models/`                                                                                                                                |
 | Lo que ven otros                    | `models/dto`, `models/enums` | Dentro del dominio, igual. **Hacia otros dominios**, solo `domains/<d>/public/models/`                                                                               |
 | Modelos públicos (`public/models/`) | —                            | Interfaces planas y serializables: fechas como `string` ISO, sin clases, sin métodos, sin decoradores HTTP; solo importan otros archivos de `public/` (AR-09, MM §5) |
-| Tipos de otro dominio               | —                            | Se importan desde `integrations/<origen>/index.ts`, nunca desde `public/` del otro dominio (AR-03)                                                                   |
+| Tipos de otro dominio               | —                            | Se importan desde `integrations/domains/<origen>/index.ts`, nunca desde `public/` del otro dominio (AR-03)                                                           |
 
 ## Plantillas
 

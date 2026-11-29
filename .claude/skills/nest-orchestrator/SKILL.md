@@ -59,7 +59,7 @@ pasos comunes son operaciones de un módulo.
 | Aspecto        | ms                                    | mm                                                                                                                      |
 | -------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Ubicación      | `src/orchestrator/<proceso>/`         | `src/domains/<dueño-del-proceso>/orchestrator/<proceso>/`                                                               |
-| Pasos de otros | Services de módulos e integraciones   | Además, contratos de otros dominios por `integrations/<origen>/`                                                        |
+| Pasos de otros | Services de módulos e integraciones   | Además, contratos de otros dominios por `integrations/domains/<origen>/`                                                |
 | Transacción    | Puede abarcar todos los pasos locales | Nunca abarca pasos de otro dominio: primero lo propio, cada paso remoto con su compensación en el dominio dueño (MM §7) |
 | Contratos      | —                                     | Un orquestador nunca implementa un contrato de `public/` (AR-08)                                                        |
 

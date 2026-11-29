@@ -67,23 +67,23 @@ Las desviaciones preexistentes fuera del alcance se informan aparte como deuda, 
 | MS-R14      | `@Injectable` en `libs/`; libs con E/S o excepciones de dominio                                                                                                                                                                                                                                                                   |
 | MS-R15      | `grep -rn "throw new .*\(HttpException\|BadRequest\|NotFound\|Conflict\|Unprocessable\)" src/modules src/orchestrator src/integrations`                                                                                                                                                                                           |
 | MS-R17      | `grep -rn "HttpModule\|HttpService\|axios\|fetch(" src/modules src/orchestrator`                                                                                                                                                                                                                                                  |
-| MS-R18      | Imports entre carpetas de `src/integrations/*` distintas de `common/`; imports de `responses/` o `mappers/` de una integración desde fuera de ella                                                                                                                                                                                |
-| MS-R19, R20 | Clients sin timeout; variables `<DOM>_URL`/`<DOM>_TIMEOUT_MS` ausentes en `env.validation.ts`; spec del client sin la tabla de errores                                                                                                                                                                                            |
+| MS-R18      | Imports entre orígenes (`integrations/{domains,internal,external}/<origen>/`) distintos, salvo `common/`; imports de `responses/` o `mappers/` de una integración desde fuera de ella; orígenes sueltos en la raíz de `integrations/`                                                                                             |
+| MS-R19, R20 | Clients sin timeout; variables `<ORIGEN>_URL`/`<ORIGEN>_TIMEOUT_MS` ausentes en `env.validation.ts`; clients de `external/` que envían el token o la identidad del usuario; spec del client sin la tabla de errores                                                                                                               |
 | MS-R22      | Orquestadores importados por módulos; `if` de negocio en el orquestador; orquestador que llama a otro                                                                                                                                                                                                                             |
 | MS-R23      | Variables leídas en `config/` que no están declaradas en `env.validation.ts` ni en `.env.example`                                                                                                                                                                                                                                 |
 
 ### En mm, además
 
-| Regla        | Cómo detectarlo                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| AR-03        | `grep -rn "domains/[^/']*/public" src/domains` y verificar que todos los archivos están en `integrations/` del dominio consumidor                |
-| AR-04, AR-05 | Cada `integrations/<origen>/` corresponde a un dominio en `calls` o `subscribes` del consumidor en `architecture/domains.json`; `calls` acíclico |
-| AR-07        | Clases en `integrations/<otro-dominio>/` que solo reenvían métodos                                                                               |
-| AR-08        | Orquestador registrado como provider de un contrato                                                                                              |
-| AR-09        | `grep -rn "import" src/domains/*/public` que no apunte a `public/`                                                                               |
-| AR-12        | Transacciones que envuelven llamadas a contratos de otro dominio; eventos publicados dentro de la transacción                                    |
-| AR-13        | Clients HTTP cuya URL apunta al propio monolito                                                                                                  |
-| MM §9        | Relaciones de TypeORM o FKs hacia entidades de otro dominio                                                                                      |
+| Regla        | Cómo detectarlo                                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AR-03        | `grep -rn "domains/[^/']*/public" src/domains` y verificar que todos los archivos están en `integrations/domains/` del dominio consumidor                |
+| AR-04, AR-05 | Cada `integrations/domains/<origen>/` corresponde a un dominio en `calls` o `subscribes` del consumidor en `architecture/domains.json`; `calls` acíclico |
+| AR-07        | Clases en `integrations/domains/<origen>/` que solo reenvían métodos                                                                                     |
+| AR-08        | Orquestador registrado como provider de un contrato                                                                                                      |
+| AR-09        | `grep -rn "import" src/domains/*/public` que no apunte a `public/`                                                                                       |
+| AR-12        | Transacciones que envuelven llamadas a contratos de otro dominio; eventos publicados dentro de la transacción                                            |
+| AR-13        | Clients HTTP cuya URL apunta al propio monolito                                                                                                          |
+| MM §9        | Relaciones de TypeORM o FKs hacia entidades de otro dominio                                                                                              |
 
 ## Procedimiento operativo
 

@@ -12,11 +12,12 @@ description: >
 # Estilo de diagramas Mermaid
 
 Todo diagrama Mermaid que se cree o se modifique usa este estilo. Inspirado en una paleta pastel
-estilo _design thinking_, sobre el fondo neutro del visor (sin pintar el fondo).
+estilo *design thinking*, sobre el fondo neutro del visor (sin pintar el fondo).
 
 ## Paleta por elemento (arquitectura modular)
 
-En diagramas de la arquitectura de microservicio o monolito modular (proyectos `ms-` y `mm-`), **cada capa y cada componente tiene su color**. Esta paleta tiene prioridad
+En diagramas de la arquitectura de microservicio o monolito modular (ms-template, go-template,
+zentime y similares), **cada capa y cada componente tiene su color**. Esta paleta tiene prioridad
 sobre la paleta por rol.
 
 Usa dos niveles de claridad para que los 18 colores se distingan entre sí aunque aparezcan juntos
@@ -25,50 +26,50 @@ un módulo** algo más intensos (L 81, intensidad 30).
 
 **Capas**
 
-| Clase          | Relleno   | Color       | Qué representa                                                                    |
-| -------------- | --------- | ----------- | --------------------------------------------------------------------------------- |
-| `bootstrap`    | `#c3e7ff` | azul        | main, app.module, pipes, interceptores, filtros globales, rutas, Scalar · OpenAPI |
-| `health`       | `#b6ecf3` | celeste     | probes, liveness, readiness                                                       |
-| `modules`      | `#efe2c0` | arena       | un módulo o dominio visto como un todo, `src/modules`                             |
-| `orchestrator` | `#ffd7dd` | rosa        | `orchestrator/`, procesos de varios pasos, pasos de una migración                 |
-| `integrations` | `#f9d9f4` | rosado lila | `integrations/`, clients hacia otros servicios o dominios                         |
-| `public`       | `#e0e0ff` | lavanda     | `public/`, contratos, modelos públicos, esquemas de eventos                       |
-| `common`       | `#beecdd` | verde agua  | `common/`, `Shared/`, excepciones, sobre de respuesta, guards, bus de eventos     |
-| `config`       | `#d5e8c8` | verde       | `config/`, entorno, logger, perfiles dev/qa/prod                                  |
-| `external`     | `#ffd9cb` | salmón      | clientes (web, móvil), otros servicios, API externas                              |
-| `infra`        | `#ded6ce` | gris cálido | gateway, base de datos, schema, broker, Docker, K8s, archivos del repo            |
+| Clase | Relleno | Color | Qué representa |
+| --- | --- | --- | --- |
+| `bootstrap` | `#c3e7ff` | azul | main, app.module, pipes, interceptores, filtros globales, rutas, Swagger |
+| `health` | `#b6ecf3` | celeste | probes, liveness, readiness |
+| `modules` | `#efe2c0` | arena | un módulo o dominio visto como un todo, `src/modules` |
+| `orchestrator` | `#ffd7dd` | rosa | `orchestrator/`, procesos de varios pasos, pasos de una migración |
+| `integrations` | `#f9d9f4` | rosado lila | `integrations/`, clients hacia otros servicios o dominios |
+| `public` | `#e0e0ff` | lavanda | `public/`, contratos, modelos públicos, esquemas de eventos |
+| `common` | `#beecdd` | verde agua | `common/`, `Shared/`, excepciones, sobre de respuesta, guards, bus de eventos |
+| `config` | `#d5e8c8` | verde | `config/`, entorno, logger, perfiles dev/qa/prod |
+| `external` | `#ffd9cb` | salmón | clientes (web, móvil), otros servicios, API externas |
+| `infra` | `#ded6ce` | gris cálido | gateway, base de datos, schema, broker, Docker, K8s, archivos del repo |
 
 **Componentes de un módulo**
 
-| Clase        | Relleno   | Color        | Qué representa                                        |
-| ------------ | --------- | ------------ | ----------------------------------------------------- |
+| Clase | Relleno | Color | Qué representa |
+| --- | --- | --- | --- |
 | `controller` | `#9cceff` | azul intenso | controller, handler, Form Request, rutas de un módulo |
-| `service`    | `#cdc2fa` | violeta      | service del módulo y service de otro módulo           |
-| `business`   | `#eac393` | ocre         | business, reglas                                      |
-| `libs`       | `#c5cf96` | oliva        | libs, cálculo puro                                    |
-| `repository` | `#9ad7b1` | verde        | repository, consultas                                 |
-| `entity`     | `#76d9db` | turquesa     | entidades, modelo ORM                                 |
-| `mapper`     | `#f8b6d8` | rosa         | mappers                                               |
-| `models`     | `#ffb6b3` | coral        | models, DTOs, enums, interfaces, decoradores de DTO   |
+| `service` | `#cdc2fa` | violeta | service del módulo y service de otro módulo |
+| `business` | `#eac393` | ocre | business, reglas |
+| `libs` | `#c5cf96` | oliva | libs, cálculo puro |
+| `repository` | `#9ad7b1` | verde | repository, consultas |
+| `entity` | `#76d9db` | turquesa | entidades, modelo ORM |
+| `mapper` | `#f8b6d8` | rosa | mappers |
+| `models` | `#ffb6b3` | coral | models, DTOs, enums, interfaces, decoradores de DTO |
 
 **Comunes**
 
-| Clase      | Relleno                               | Uso                                       |
-| ---------- | ------------------------------------- | ----------------------------------------- |
-| `decision` | `#eeeae4`                             | rombos de decisión, y solo rombos         |
-| `main`     | `#efe2c0`, borde 3px                  | el sistema protagonista ("Microservicio") |
-| `system`   | sin relleno, borde `#494238` 3px      | subgraph del sistema principal            |
-| `pkg`      | sin relleno, borde `#8a857d` punteado | cualquier otro subgraph                   |
-| `bad`      | sin relleno, borde rojo punteado      | lo prohibido                              |
+| Clase | Relleno | Uso |
+| --- | --- | --- |
+| `decision` | `#eeeae4` | rombos de decisión, y solo rombos |
+| `main` | `#efe2c0`, borde 3px | el sistema protagonista ("Microservicio") |
+| `system` | sin relleno, borde `#494238` 3px | subgraph del sistema principal |
+| `pkg` | sin relleno, borde `#8a857d` punteado | cualquier otro subgraph |
+| `bad` | sin relleno, borde rojo punteado | lo prohibido |
 
 **Estados** (niveles de log, resultados, semáforos). Solo cuando el diagrama distingue un estado
 bueno, de advertencia y de error; nunca para capas ni componentes:
 
-| Clase   | Relleno   | Color       | Uso                           |
-| ------- | --------- | ----------- | ----------------------------- |
-| `info`  | `#c3e7b4` | verde       | INFO, éxito, 2xx, estado sano |
-| `warn`  | `#f9dd97` | amarillo    | WARN, 4xx, degradado          |
-| `error` | `#ffb7b7` | rojo pastel | ERROR, 5xx, caído             |
+| Clase | Relleno | Color | Uso |
+| --- | --- | --- | --- |
+| `info` | `#c3e7b4` | verde | INFO, éxito, 2xx, estado sano |
+| `warn` | `#f9dd97` | amarillo | WARN, 4xx, degradado |
+| `error` | `#ffb7b7` | rojo pastel | ERROR, 5xx, caído |
 
 ```
     classDef info fill:#c3e7b4,stroke:#494238,stroke-width:2px,color:#3c4747
@@ -109,20 +110,59 @@ prohibiciones. Es casi igual a `models`, así que no se usan los dos en el mismo
 **Diagramas de secuencia.** Mermaid no colorea participantes sueltos, solo bandas `box`: la banda
 lleva el color de la **capa** (un módulo completo va en `modules`), con transparencia 0.6:
 
-| Capa           | `box`                   |
-| -------------- | ----------------------- |
-| `bootstrap`    | `rgba(195,231,255,0.6)` |
-| `health`       | `rgba(182,236,243,0.6)` |
-| `modules`      | `rgba(239,226,192,0.6)` |
+| Capa | `box` |
+| --- | --- |
+| `bootstrap` | `rgba(195,231,255,0.6)` |
+| `health` | `rgba(182,236,243,0.6)` |
+| `modules` | `rgba(239,226,192,0.6)` |
 | `orchestrator` | `rgba(255,215,221,0.6)` |
 | `integrations` | `rgba(249,217,244,0.6)` |
-| `public`       | `rgba(224,224,255,0.6)` |
-| `common`       | `rgba(190,236,221,0.6)` |
-| `config`       | `rgba(213,232,200,0.6)` |
-| `external`     | `rgba(255,217,203,0.6)` |
-| `infra`        | `rgba(222,214,206,0.6)` |
+| `public` | `rgba(224,224,255,0.6)` |
+| `common` | `rgba(190,236,221,0.6)` |
+| `config` | `rgba(213,232,200,0.6)` |
+| `external` | `rgba(255,217,203,0.6)` |
+| `infra` | `rgba(222,214,206,0.6)` |
 
 Si una banda "externo" solo contiene la base de datos, va en `infra`.
+
+## Paleta front (Angular)
+
+Para diagramas de una aplicación Angular (zentime-app y similares: `app`, `features`, `core`,
+`shared`). Reusa los mismos colores de la paleta por elemento, con nombres del front. Mismos dos
+niveles: capas claras y piezas de una feature más intensas.
+
+**Capas**
+
+| Clase | Relleno | Qué representa |
+| --- | --- | --- |
+| `app` | `#c3e7ff` | app.config, app.routes, arranque y providers |
+| `features` | `#efe2c0` | una feature vista como un todo |
+| `core` | `#f9d9f4` | data-api, http, auth, session, layout, theme, i18n, ui-domain |
+| `shared` | `#beecdd` | shared/ui, Confirm/Notify, material, libs y models compartidos |
+| `external` | `#ffd9cb` | API, usuario, otros servicios |
+| `infra` | `#ded6ce` | base de datos, localStorage, archivos JSON (cilindros) |
+
+**Piezas de una feature**
+
+| Clase | Relleno | Qué representa |
+| --- | --- | --- |
+| `routes` | `#9cceff` | `*.routes.ts`, rutas |
+| `page` | `#76d9db` | page, componente raíz conectado, shell |
+| `container` | `#9ad7b1` | containers (subpáginas) |
+| `dialog` | `#f8b6d8` | dialogs |
+| `form` | `#ffb6b3` | forms |
+| `component` | `#eac393` | componente presentacional |
+| `store` | `#cdc2fa` | store, state/ |
+| `service` | `#c5cf96` | service de orquestación |
+| `libs` | `#e0e0ff` | libs, mappers, models, archivos `.ts`/`.html`/`.scss`, SCSS de temas |
+
+- Pieza "nueva" que el texto quiere destacar: misma clase con borde de 3px (`componentNew`,
+  `storeNew`, `serviceNew`).
+- Grupos con ciclo prohibido: subgraph `bad`, flechas del ciclo en rojo.
+- Secuencias: como casi todo es `features`, las bandas `box` van por **pieza** (Page, Service,
+  Store, Dialog…) o capa (`core`, `shared`, externo), con el color de la tabla a 0.6.
+- `stateDiagram` de una carga: `Contenido` `info`, `Vacío` `warn`, `Error` `error`; `Cargando` sin
+  clase.
 
 ## Paleta por rol (respaldo)
 
@@ -203,22 +243,22 @@ Copiar al final de cada `flowchart` y declarar solo las clases que el diagrama u
 9. Flecha sólida `-->` para dependencia o llamada; `-.->` para lo asíncrono o indirecto (eventos,
    "lo implementa"). Etiqueta corta en minúscula: `-- "usa" -->`.
 10. Prohibición: flecha `-. "✗" .->` y en rojo con su índice, siempre la última línea de estilos:
-    `linkStyle 7 stroke:#dc2626,stroke-width:2px,color:#dc2626` (varias: `linkStyle 6,7 …`). El rojo
-    se reserva solo para esto.
+   `linkStyle 7 stroke:#dc2626,stroke-width:2px,color:#dc2626` (varias: `linkStyle 6,7 …`). El rojo
+   se reserva solo para esto.
 11. No usar `==>` (gruesas) salvo para marcar el camino principal de un flujo, y como máximo uno.
 
 **Diagramas de secuencia**
 
 12. Agrupar participantes con `box` y el color del rol con transparencia 0.6:
 
-| Rol        | `box`                   |
-| ---------- | ----------------------- |
-| `entry`    | `rgba(188,225,255,0.6)` |
-| `domain`   | `rgba(253,224,163,0.6)` |
-| `flow`     | `rgba(244,208,230,0.6)` |
+| Rol      | `box`                     |
+| -------- | ------------------------- |
+| `entry`  | `rgba(188,225,255,0.6)`   |
+| `domain` | `rgba(253,224,163,0.6)`   |
+| `flow`   | `rgba(244,208,230,0.6)`   |
 | `contract` | `rgba(222,213,254,0.6)` |
-| `shared`   | `rgba(210,231,228,0.6)` |
-| `ext`      | `rgba(246,193,178,0.6)` |
+| `shared` | `rgba(210,231,228,0.6)`   |
+| `ext`    | `rgba(246,193,178,0.6)`   |
 
 13. Respuesta con `-->>`, llamada con `->>`, fallo con `--x`. Alternativas con `alt` / `else`.
 

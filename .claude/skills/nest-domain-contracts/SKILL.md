@@ -109,7 +109,8 @@ export interface CourseClosedEvent {
    autorización.
 4. Crear o actualizar `<d>-public.module.ts`.
 5. Actualizar `architecture/domains.json` en el consumidor y correr `pnpm arch:check`.
-6. En el consumidor, la integración (`nest-integrations`) reexporta el contrato por `index.ts`.
+6. En el consumidor, la integración de `integrations/domains/<d>/` (`nest-integrations`) reexporta el
+   contrato por `index.ts`.
 7. Spec del service que implementa el contrato, incluido el alcance por identidad (`nest-testing`).
 
 ## Criterios de aceptación
@@ -130,7 +131,7 @@ otro.
 - Un contrato por dominio con todas las operaciones.
 - Una clase en `public/` que solo reenvía al service.
 - Modelos públicos con `Date`, métodos o tipos de TypeORM.
-- Consumidores que importan `public/` de otro dominio fuera de `integrations/`.
+- Consumidores que importan `public/` de otro dominio fuera de `integrations/domains/`.
 - Implementar un contrato con un orquestador.
 
 ## Relación con otras skills
