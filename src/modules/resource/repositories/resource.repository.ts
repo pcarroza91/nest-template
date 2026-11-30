@@ -90,7 +90,8 @@ export class ResourceRepository {
   }
 
   private async ensureCodeIsAvailable(code: string): Promise<void> {
-    const exists = await this.repository.exists({ where: { code } });
+    // withDeleted: el índice único también cuenta los eliminados; su código sigue reservado.
+    const exists = await this.repository.exists({ where: { code }, withDeleted: true });
     if (exists) {
       throw new DuplicateEntityException(ResourceRepository.ENTITY_NAME, 'code', code);
     }

@@ -313,7 +313,7 @@ components:
           minLength: 3
           maxLength: 50
           pattern: '^[A-Za-z0-9-_]+$'
-          description: Código único del recurso
+          description: Código único del recurso; sigue reservado aunque el recurso se elimine
           example: RES-001
         name:
           type: string

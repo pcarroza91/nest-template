@@ -27,4 +27,11 @@ describe('Resource remove (e2e) · caso de uso', () => {
     const list = await api.get(RESOURCES, 200);
     expect(body<ResourceData[]>(list).data).toHaveLength(0);
   });
+
+  it('el código de un recurso eliminado sigue reservado: crearlo de nuevo da 409', async () => {
+    const created = await seedResource(api, { code: 'E16-002', name: 'Borrar' });
+    await api.delete(`${RESOURCES}/${created.id}`, 204);
+
+    await api.post(RESOURCES, { code: 'E16-002', name: 'Otro' }, 409);
+  });
 });
