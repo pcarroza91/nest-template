@@ -6,8 +6,8 @@ import { ResourceMapper } from '../mappers/resource.mapper';
 import { FindResourcesQueryDto } from '../models/dto/find-resources-query.dto';
 import { ResourceRepository } from '../repositories/resource.repository';
 import { ResourceService } from '../resource.service';
-import { aResource } from '../testing/resource.builder';
-import { createResourceRepositoryMock } from '../testing/resource.mocks';
+import { aResource } from './support/resource.builder';
+import { createResourceRepositoryMock } from './support/resource.mocks';
 
 describe('ResourceService · crud', () => {
   let service: ResourceService;

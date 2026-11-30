@@ -10,7 +10,7 @@ import { Resource } from '../../entities/resource.entity';
 import { CreateResourceDto } from '../../models/dto/create-resource.dto';
 import { FindResourcesQueryDto } from '../../models/dto/find-resources-query.dto';
 import { ResourceStatus } from '../../models/enums/resource-status.enum';
-import { aResource } from '../../testing/resource.builder';
+import { aResource } from '../../tests/support/resource.builder';
 import { ResourceRepository } from '../resource.repository';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-00000000dead';
@@ -88,6 +88,15 @@ describe('ResourceRepository (integración, SQLite en memoria)', () => {
       await repository.create(newCreateDto());
 
       await expect(repository.create(newCreateDto({ name: 'Otro' }))).rejects.toBeInstanceOf(
+        DuplicateEntityException,
+      );
+    });
+
+    it('rechaza el código de un recurso eliminado: sigue reservado por el índice único', async () => {
+      const gone = await seed('RES-001');
+      await repository.softRemove(gone.id);
+
+      await expect(repository.create(newCreateDto())).rejects.toBeInstanceOf(
         DuplicateEntityException,
       );
     });

@@ -70,18 +70,22 @@ src/
 │   ├── interfaces/             # api-response, pagination-meta
 │   └── pipes/
 ├── health/
+├── integrations/               # única salida hacia otros servicios (vacía)
+│   ├── internal/               # microservicios nuestros
+│   └── external/               # servicios de terceros
+├── orchestrator/               # procesos de varios pasos, opcional (vacía)
 └── modules/
     └── resource/               # módulo de ejemplo — cópialo y renómbralo
         ├── resource.module.ts
         ├── resource.controller.ts
         ├── resource.service.ts
         ├── models/                 # dto/ · enums/ · interfaces/ (sin imports del módulo)
-        ├── business/               # reglas puras; cada carpeta tiene su __tests__/
+        ├── business/               # reglas puras; cada carpeta tiene su tests/
         ├── repositories/
         ├── mappers/
         ├── entities/
-        ├── testing/                # builders y mocks para las pruebas
-        └── __tests__/              # specs del service
+        └── tests/                  # specs del service
+            └── support/            # builders y mocks para las pruebas
 ```
 
 ---
@@ -372,7 +376,7 @@ difieren, manda la guía.
 5. `business/<x>.business.ts` — reglas encadenables (`this`), transient, métodos síncronos.
 6. `models/` — `dto/` de entrada con `class-validator` (el query DTO extiende `PaginationQueryDto`), `enums/` e `interfaces/`; no importa otras piezas del módulo.
 7. `<x>.service.ts` — solo orquesta repository + business + mapper.
-   Tests en `__tests__/` de cada pieza y builders en `testing/` ([guía de pruebas §13](docs/testing/test-design.md#13-organización-de-las-pruebas)).
+   Tests en `tests/` de cada pieza y builders en `tests/support/` ([guía de pruebas §13](docs/testing/test-design.md#13-organización-de-las-pruebas)).
 8. `<x>.controller.ts` — endpoints delgados que retornan el dato plano.
 9. `<x>.module.ts` — registra todo como providers y **exporta solo el service**.
 10. Registra el módulo en `app.module.ts`.

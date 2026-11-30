@@ -1,4 +1,4 @@
-import { aResource } from '../../testing/resource.builder';
+import { aResource } from '../../tests/support/resource.builder';
 import { ResourceMapper } from '../resource.mapper';
 
 describe('ResourceMapper · contrato de salida y robustez', () => {

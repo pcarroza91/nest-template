@@ -37,13 +37,7 @@ export default tseslint.config(
   {
     // En los tests, `response.body` de supertest y los mocks de jest son `any`
     // por naturaleza: exigir tipado estricto ahí solo agrega ruido.
-    files: [
-      '**/*.spec.ts',
-      '**/*-spec.ts',
-      '**/__tests__/**/*.ts',
-      '**/testing/**/*.ts',
-      'test/**/*.ts',
-    ],
+    files: ['**/*.spec.ts', '**/*-spec.ts', '**/tests/**/*.ts', 'test/**/*.ts'],
     rules: {
       '@typescript-eslint/no-unsafe-argument': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',

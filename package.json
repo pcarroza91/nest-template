@@ -20,7 +20,8 @@
     "docs:api-tree": "node scripts/api-tree.mjs",
     "skills:sync": "node scripts/sync-skills.mjs",
     "skills:check": "node scripts/sync-skills.mjs --check",
-    "arch:check": "depcruise src --config .dependency-cruiser.cjs --output-type err && eslint --no-config-lookup -c eslint.arch.config.mjs \"{src,test}/**/*.ts\" && node scripts/arch/check-manifest.mjs",
+    "arch:check": "depcruise src --config scripts/arch/dependency-cruiser.cjs --output-type err && eslint --no-config-lookup -c scripts/arch/eslint.arch.config.mjs \"{src,test}/**/*.ts\" && node scripts/arch/check-manifest.mjs",
+    "arch:test": "node --test scripts/arch/test-rules.mjs",
     "test:mutation": "stryker run"
   },
   "packageManager": "pnpm@11.1.1",

@@ -7,10 +7,10 @@
 //   3. calls es acíclico, incluidos los ciclos indirectos (AR-05).
 //   4. Cada integrations/domains/<origen>/ es un dominio del manifiesto y figura en calls o
 //      subscribes (AR-04). Ningún dominio del manifiesto está en internal/ ni external/ (AR-03).
-//   5. Cada evento de otro dominio que reexporta integrations/domains/<origen>/index.ts figura en
-//      subscribes (MM §8, punto 4).
-//   6. Un ciclo en subscribes solo se admite declarado en eventCycles con su condición de
+//   5. Un ciclo en subscribes solo se admite declarado en eventCycles con su condición de
 //      término (AR-06).
+//
+// Qué puede importar cada dominio según calls y subscribes lo verifica dependency-cruiser.cjs.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -77,7 +77,7 @@ for (const cycle of findCycles((d) => domains[d]?.calls ?? [])) {
   errors.push(`AR-05: ciclo en calls: ${cycle.join(' → ')}`);
 }
 
-// 4 y 5
+// 4
 for (const d of names) {
   const deps = domains[d];
   const allowed = new Set([...(deps.calls ?? []), ...(deps.subscribes ?? [])]);
@@ -102,16 +102,10 @@ for (const d of names) {
     if (!allowed.has(origin)) {
       errors.push(`AR-04: ${path} no está en calls ni subscribes de ${d}`);
     }
-    const index = join(integrations, 'domains', origin, 'index.ts');
-    if (existsSync(index) && /public\/events/.test(readFileSync(index, 'utf8'))) {
-      if (!(deps.subscribes ?? []).includes(origin)) {
-        errors.push(`AR-04: ${d} reexporta eventos de ${origin} sin declararlo en subscribes`);
-      }
-    }
   }
 }
 
-// 6
+// 5
 const sameCycle = (a, b) => {
   const setA = new Set(a);
   return setA.size === new Set(b).size && b.every((n) => setA.has(n));

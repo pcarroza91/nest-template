@@ -8,12 +8,7 @@ export default {
   // pnpm no deja que core descubra plugins por comodín: se declaran.
   plugins: ['@stryker-mutator/jest-runner'],
   jest: { configFile: 'jest.config.js', enableFindRelatedTests: true },
-  mutate: [
-    'src/**/business/*.ts',
-    'src/**/libs/*.ts',
-    '!src/**/__tests__/**',
-    '!src/**/*.spec.ts',
-  ],
+  mutate: ['src/**/business/*.ts', 'src/**/libs/*.ts', '!src/**/tests/**', '!src/**/*.spec.ts'],
   coverageAnalysis: 'perTest',
   concurrency: 4,
   timeoutMS: 10_000,

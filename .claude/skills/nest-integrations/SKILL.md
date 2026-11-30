@@ -94,8 +94,8 @@ integrations/
 │   └── academic/
 │       ├── academic-integration.module.ts
 │       ├── academic.client.ts
-│       ├── __tests__/               # academic.client.<capacidad>.spec.ts · academic.client.errors.spec.ts
-│       ├── testing/                 # fixtures/ del contrato del proveedor · academic.nock.ts
+│       ├── tests/                   # academic.client.<capacidad>.spec.ts · academic.client.errors.spec.ts
+│       │   └── support/             # fixtures/ del contrato del proveedor · academic.nock.ts
 │       ├── mappers/academic.mapper.ts
 │       └── models/
 │           ├── course.ts            # público

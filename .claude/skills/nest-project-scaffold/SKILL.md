@@ -78,7 +78,7 @@ src/
 └── health/
 ```
 
-1. Crear las carpetas de la directriz 06.
+1. Comprobar que se copiaron las carpetas de la directriz 06: el template ya las trae.
 2. Primer módulo con `nest-module-generator`.
 
 ### mm-<nombre>
@@ -95,13 +95,15 @@ src/
 │       │   ├── internal/.gitkeep     # microservicios nuestros
 │       │   └── external/.gitkeep     # terceros
 │       ├── orchestrator/.gitkeep
-│       └── migrations/
+│       └── database/
+│           └── migrations/           # solo sus tablas
 ├── common/
 ├── config/
 └── app.module.ts                     # importa los <d>-domain.module
 ```
 
-1. Crear `src/domains/<d>/` por cada dominio inicial, con las carpetas de la directriz 06 y su
+1. Eliminar `src/integrations/` y `src/orchestrator/`, propias de un ms.
+   Crear `src/domains/<d>/` por cada dominio inicial, con las carpetas de la directriz 06 y su
    `<d>-domain.module.ts`:
 
    ```ts
@@ -116,7 +118,8 @@ src/
 
 2. Quitar `app.enableVersioning(...)` de `main.ts` (las rutas son `/api/<d>/v1`, MM §9.6) y ajustar el
    e2e de referencia.
-3. Un schema por dominio (`DB_SCHEMA` deja de ser global): cada entidad declara su `schema`.
+3. Una conexión por dominio a la base compartida (MM §9.2). Las tablas llevan solo su nombre, sin
+   prefijo ni schema por dominio, y ese nombre es único en todo el monolito (MM §9.1).
 4. Crear `architecture/domains.json` con cada dominio y `calls`/`subscribes` vacíos.
 5. Agregar el alias `@domains/*` → `src/domains/*` en `tsconfig.json` y en el `moduleNameMapper` de
    Jest (unitario y e2e).

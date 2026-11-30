@@ -1,4 +1,4 @@
-import { ResourceRepository } from '../repositories/resource.repository';
+import { ResourceRepository } from '../../repositories/resource.repository';
 
 export const createResourceRepositoryMock = (): jest.Mocked<ResourceRepository> =>
   ({

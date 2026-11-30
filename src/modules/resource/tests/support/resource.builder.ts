@@ -1,5 +1,5 @@
-import { Resource } from '../entities/resource.entity';
-import { ResourceStatus } from '../models/enums/resource-status.enum';
+import { Resource } from '../../entities/resource.entity';
+import { ResourceStatus } from '../../models/enums/resource-status.enum';
 
 export class ResourceBuilder {
   private readonly data: Resource = {

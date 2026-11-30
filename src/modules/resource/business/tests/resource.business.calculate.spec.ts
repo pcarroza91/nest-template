@@ -1,4 +1,4 @@
-import { aResource } from '../../testing/resource.builder';
+import { aResource } from '../../tests/support/resource.builder';
 import { ResourceStatus } from '../../models/enums/resource-status.enum';
 import { ResourceBusiness } from '../resource.business';
 import { DECISION_CASES, VOLUME_LIMIT_CASES } from './cases/resource.business.calculate.cases';

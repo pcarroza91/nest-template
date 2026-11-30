@@ -35,6 +35,8 @@ stack (NestJS, TypeScript, Jest):
 | Tablas de decisión (incluye causa-efecto)       | **Núcleo**                       | Business con varias condiciones combinadas              | [§2.3](#23-tablas-de-decisión)                    |
 | Transición de estados                           | **Núcleo**                       | Todo enum de estado con transiciones                    | [§2.4](#24-transición-de-estados)                 |
 | Casos de uso y escenarios                       | **Núcleo**                       | e2e por `CA-n`; orquestadores                           | [§2.5](#25-casos-de-uso-y-escenarios)             |
+| Análisis de dominio                             | **Condicional**                  | Reglas y filtros con variables dependientes entre sí    | [§2.8](#28-análisis-de-dominio)                   |
+| Pruebas basadas en ataques                      | **Condicional**                  | Endpoints con identidad, permisos o entradas libres     | [§3.1](#31-pruebas-basadas-en-ataques)            |
 | Pruebas negativas y de robustez                 | **Núcleo**                       | DTOs, controllers (e2e), business                       | [§3](#3-robustez-y-entradas-inválidas)            |
 | Inyección de fallos                             | **Núcleo**                       | Clients de integración, orquestadores                   | [§4.1](#41-inyección-de-fallos)                   |
 | Pruebas basadas en contratos                    | **Núcleo**                       | Clients, DTOs HTTP, contratos `public/` (mm)            | [§5](#5-contratos)                                |
@@ -49,6 +51,7 @@ stack (NestJS, TypeScript, Jest):
 | Concurrencia y condiciones de carrera           | **Condicional**                  | Unicidad, cupos, contadores                             | [§4.3](#43-concurrencia-y-condiciones-de-carrera) |
 | Determinismo                                    | **Núcleo** (higiene)             | Todos los tests                                         | [§4.4](#44-determinismo)                          |
 | Predicción de errores con lista de verificación | **Núcleo**                       | Revisión del diseño de casos                            | [§7](#7-predicción-de-errores)                    |
+| Pruebas exploratorias                           | **Condicional** (manual)         | Funcionalidades nuevas o con defectos recurrentes       | [§7.1](#71-pruebas-exploratorias)                 |
 | Regresión selectiva                             | **Condicional**                  | Ciclo local y pipeline                                  | [§8](#8-regresión-selectiva)                      |
 | Análisis estático (tipos, lint, dependencias)   | **Ya cubierto** por la compuerta | Todo el código                                          | [§9](#9-pruebas-estáticas)                        |
 
@@ -166,6 +169,29 @@ aparezca en algún caso.
 - Las pruebas de arreglos ortogonales no se usan: pairwise da la misma cobertura de pares con menos
   restricciones.
 
+### 2.8. Análisis de dominio
+
+Cuando la validez depende de **varias variables a la vez** (`createdFrom` ≤ `createdTo`, mínimo ≤
+máximo, descuento ≤ monto), partir cada una por separado no basta: el defecto está en la relación.
+
+- Por cada borde de la relación se prueba un punto **sobre** el borde, uno justo **dentro** y uno
+  justo **fuera**, con las demás variables en un valor típico válido.
+- El paso es el de §2.2.
+- Se agrega el caso con una variable de la relación ausente, si es opcional.
+
+**Criterio de cobertura:** cada relación entre variables con sus puntos sobre, dentro y fuera.
+
+### 2.9. Sintaxis
+
+Aplica solo a **parsers propios** (un identificador con dígito verificador, un código con formato, una
+máscara). Lo que valida `class-validator` se cubre con §2.1 y §3.
+
+- Casos válidos: uno por cada alternativa de la gramática.
+- Casos inválidos, una mutación por caso: elemento faltante, sobrante, repetido, en otro orden o con
+  un carácter fuera del alfabeto; entrada vacía y entrada demasiado larga.
+
+**Criterio de cobertura:** cada alternativa válida y cada tipo de mutación aplicable.
+
 ## 3. Robustez y entradas inválidas
 
 El borde HTTP debe rechazar lo inválido con **400 y el error por campo**, nunca con 500 ni
@@ -192,6 +218,20 @@ de §2.1 se completan con esta lista, por tipo de dato:
   e2e por cada combinación de validadores.
 - Regla de negocio → spec del business.
 - Precisión y división → spec del business o del lib.
+
+### 3.1. Pruebas basadas en ataques
+
+Se prueban como lo haría quien intenta abusar de la API, en endpoints con identidad, permisos o
+entradas libres. Son e2e sobre el entorno de pruebas, nunca sobre sistemas ajenos ni productivos.
+
+| Ataque                                        | Resultado esperado                                  |
+| --------------------------------------------- | --------------------------------------------------- |
+| Sin token, vencido o mal firmado              | 401                                                 |
+| Recurso de otro usuario o tenant              | 403 o 404, sin revelar datos                        |
+| Rol sin permiso sobre la operación            | 403                                                 |
+| Campos no declarados (`id`, `status`, `role`) | 400; el valor no se guarda                          |
+| Inyección en filtros u ordenamiento           | 400 o resultado vacío; nunca 500                    |
+| Error provocado                               | La respuesta no expone stack, consultas ni secretos |
 
 ## 4. Fallos, idempotencia y concurrencia
 
@@ -332,7 +372,13 @@ terminado. La lista base para este stack:
 La lista crece: cada defecto encontrado en producción o en revisión que un test no detectó se agrega
 aquí, con su caso de regresión.
 
-Las pruebas exploratorias son manuales y no se automatizan; sus hallazgos entran a esta lista.
+### 7.1. Pruebas exploratorias
+
+Son manuales y complementan la matriz; no la reemplazan ni se automatizan.
+
+- Cada sesión tiene un **objetivo** acotado y un **tiempo máximo** (30 a 60 minutos).
+- Se registra qué se probó, qué se encontró y qué dudas quedaron.
+- Cada defecto encontrado entra a la lista de esta sección, con su caso de regresión automatizado.
 
 ## 8. Regresión selectiva
 
@@ -440,28 +486,28 @@ que la política de redondeo de mitades negativas debe estar definida y probada.
 
 ## 11. Reglas
 
-| Regla  | Descripción                                                                                                                                                                                                                                                                | Sección    | Cómo se verifica        |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------- |
-| TD-R01 | Cada caso de prueba nace de una técnica de esta guía o de la lista de predicción de errores; no se escriben tests sin intención de detectar un defecto.                                                                                                                    | §1, §10    | Revisión                |
-| TD-R02 | Toda entrada con clases distintas se particiona; cada clase inválida se prueba sola, con el resto válido.                                                                                                                                                                  | §2.1       | Revisión                |
-| TD-R03 | Cada constante de negocio (`RULES`) y cada validador con rango tiene casos de valores límite: 3 valores en umbrales del business, 2 en validaciones.                                                                                                                       | §2.2       | Revisión + mutación     |
-| TD-R04 | Todo enum de estado con transiciones tiene probadas todas las transiciones válidas, todos los pares inválidos, las auto-transiciones y los estados finales.                                                                                                                | §2.4       | Revisión                |
-| TD-R05 | Una decisión de negocio que combina condiciones se prueba con su tabla de decisión; si es compuesta, cada condición demuestra su efecto independiente.                                                                                                                     | §2.3, §6.2 | Revisión + ramas        |
-| TD-R06 | Cada `CA-n` tiene al menos un escenario con su flujo principal y sus flujos de excepción.                                                                                                                                                                                  | §2.5       | Matriz `CA-n` ↔ test    |
-| TD-R07 | Las entradas HTTP inválidas dan 400 con error por campo y nunca 500; las reglas rotas, 422.                                                                                                                                                                                | §3         | e2e                     |
-| TD-R08 | Cada caso se ubica en la pieza más baja que puede verificarlo; los e2e prueban colaboración, no cada combinación de reglas.                                                                                                                                                | §2.5, §10  | Revisión                |
-| TD-R09 | El nombre del test se lee como la regla que verifica, y la técnica de un grupo de casos queda visible (`describe` o comentario con la tabla).                                                                                                                              | §10        | Revisión                |
-| TD-R10 | Cada `throw` alcanzable tiene un caso que verifica el tipo de la excepción.                                                                                                                                                                                                | §6.1       | Ramas + revisión        |
-| TD-R11 | Cobertura de ramas de los unitarios: 100 % en business y libs, ≥ 90 % en mappers, clients y orquestadores, ≥ 80 % en el conjunto (con los services). Controller, repository, `common/` y `config/` se miden por e2e e integración, no por este cómputo.                    | §6.1       | `pnpm test:cov`         |
-| TD-R12 | Business y libs modificados alcanzan un puntaje de mutación ≥ 80 %; cada sobreviviente se mata o se justifica como equivalente.                                                                                                                                            | §6.4       | StrykerJS               |
-| TD-R13 | Cada client de integración prueba la tabla completa de errores, incluido el timeout; cada orquestador, el fallo de cada paso y de su compensación.                                                                                                                         | §4.1       | Spec                    |
-| TD-R14 | Los consumidores de eventos y las operaciones que se reintentan prueban su idempotencia.                                                                                                                                                                                   | §4.2       | Spec                    |
-| TD-R15 | Las reglas de unicidad, cupos y saldos prueban la defensa ante concurrencia (índice único y 409, nunca 500).                                                                                                                                                               | §4.3       | e2e                     |
-| TD-R16 | Los fixtures de servicios externos salen del contrato del proveedor y se versionan; nunca se inventan.                                                                                                                                                                     | §5         | Revisión                |
-| TD-R17 | Todo test es determinista: sin reloj real, sin red, sin dependencia de orden; la aleatoriedad registra su semilla.                                                                                                                                                         | §4.4       | Revisión + repetición   |
-| TD-R18 | Los cálculos puros con una ley general (libs, mappers) declaran al menos una propiedad o invariante.                                                                                                                                                                       | §2.6       | Revisión                |
-| TD-R19 | Un test nunca se debilita para que pase: no se quitan asserts, no se usa `skip` ni `any`, no se amplían tolerancias sin causa.                                                                                                                                             | —          | Revisión                |
-| TD-R20 | Las pruebas se organizan según la §13: unitarias en `__tests__/` de su capa, un spec por comportamiento, soporte en `testing/` del módulo, integración en `*.int-spec.ts`, e2e en `test/e2e/<recurso>/`; el código de producción nunca importa `__tests__/` ni `testing/`. | §13        | `arch:check` + revisión |
+| Regla  | Descripción                                                                                                                                                                                                                                                | Sección    | Cómo se verifica        |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------- |
+| TD-R01 | Cada caso de prueba nace de una técnica de esta guía o de la lista de predicción de errores; no se escriben tests sin intención de detectar un defecto.                                                                                                    | §1, §10    | Revisión                |
+| TD-R02 | Toda entrada con clases distintas se particiona; cada clase inválida se prueba sola, con el resto válido.                                                                                                                                                  | §2.1       | Revisión                |
+| TD-R03 | Cada constante de negocio (`RULES`) y cada validador con rango tiene casos de valores límite: 3 valores en umbrales del business, 2 en validaciones.                                                                                                       | §2.2       | Revisión + mutación     |
+| TD-R04 | Todo enum de estado con transiciones tiene probadas todas las transiciones válidas, todos los pares inválidos, las auto-transiciones y los estados finales.                                                                                                | §2.4       | Revisión                |
+| TD-R05 | Una decisión de negocio que combina condiciones se prueba con su tabla de decisión; si es compuesta, cada condición demuestra su efecto independiente.                                                                                                     | §2.3, §6.2 | Revisión + ramas        |
+| TD-R06 | Cada `CA-n` tiene al menos un escenario con su flujo principal y sus flujos de excepción.                                                                                                                                                                  | §2.5       | Matriz `CA-n` ↔ test    |
+| TD-R07 | Las entradas HTTP inválidas dan 400 con error por campo y nunca 500; las reglas rotas, 422.                                                                                                                                                                | §3         | e2e                     |
+| TD-R08 | Cada caso se ubica en la pieza más baja que puede verificarlo; los e2e prueban colaboración, no cada combinación de reglas.                                                                                                                                | §2.5, §10  | Revisión                |
+| TD-R09 | El nombre del test se lee como la regla que verifica, y la técnica de un grupo de casos queda visible (`describe` o comentario con la tabla).                                                                                                              | §10        | Revisión                |
+| TD-R10 | Cada `throw` alcanzable tiene un caso que verifica el tipo de la excepción.                                                                                                                                                                                | §6.1       | Ramas + revisión        |
+| TD-R11 | Cobertura de ramas de los unitarios: 100 % en business y libs, ≥ 90 % en mappers, clients y orquestadores, ≥ 80 % en el conjunto (con los services). Controller, repository, `common/` y `config/` se miden por e2e e integración, no por este cómputo.    | §6.1       | `pnpm test:cov`         |
+| TD-R12 | Business y libs modificados alcanzan un puntaje de mutación ≥ 80 %; cada sobreviviente se mata o se justifica como equivalente.                                                                                                                            | §6.4       | StrykerJS               |
+| TD-R13 | Cada client de integración prueba la tabla completa de errores, incluido el timeout; cada orquestador, el fallo de cada paso y de su compensación.                                                                                                         | §4.1       | Spec                    |
+| TD-R14 | Los consumidores de eventos y las operaciones que se reintentan prueban su idempotencia.                                                                                                                                                                   | §4.2       | Spec                    |
+| TD-R15 | Las reglas de unicidad, cupos y saldos prueban la defensa ante concurrencia (índice único y 409, nunca 500).                                                                                                                                               | §4.3       | e2e                     |
+| TD-R16 | Los fixtures de servicios externos salen del contrato del proveedor y se versionan; nunca se inventan.                                                                                                                                                     | §5         | Revisión                |
+| TD-R17 | Todo test es determinista: sin reloj real, sin red, sin dependencia de orden; la aleatoriedad registra su semilla.                                                                                                                                         | §4.4       | Revisión + repetición   |
+| TD-R18 | Los cálculos puros con una ley general (libs, mappers) declaran al menos una propiedad o invariante.                                                                                                                                                       | §2.6       | Revisión                |
+| TD-R19 | Un test nunca se debilita para que pase: no se quitan asserts, no se usa `skip` ni `any`, no se amplían tolerancias sin causa.                                                                                                                             | —          | Revisión                |
+| TD-R20 | Las pruebas se organizan según la §13: unitarias en `tests/` de su capa, un spec por comportamiento, soporte en `tests/support/` del módulo, integración en `*.int-spec.ts`, e2e en `test/e2e/<recurso>/`; el código de producción nunca importa `tests/`. | §13        | `arch:check` + revisión |
 
 ## 12. Técnicas no adoptadas
 
@@ -488,61 +534,61 @@ que la política de redondeo de mitades negativas debe estar definida y probada.
 
 ### 13.1. Principios
 
-1. **Los tests unitarios viven junto a su capa**, en `__tests__/` dentro de la carpeta de la pieza.
+1. **Los tests unitarios viven junto a su capa**, en `tests/` dentro de la carpeta de la pieza.
    Al mover o extraer un módulo (o un dominio de un mm) se mueven sus tests con él.
 2. **Un spec por comportamiento, no por clase:** `<pieza>.<comportamiento>.spec.ts`. Cada archivo
    cubre una regla o un grupo de reglas con su técnica.
 3. **El tipo de test se reconoce por el sufijo y el lugar.**
-4. **Datos de prueba y dobles se escriben una vez**, en `testing/` del módulo.
+4. **Datos de prueba y dobles se escriben una vez**, en `tests/support/` del módulo.
 5. **Las tablas de casos son datos:** las tablas de decisión y de transiciones van en `*.cases.ts`,
-   dentro de `__tests__/cases/` de la pieza, y el spec las recorre con `it.each`. Así `__tests__/`
-   solo lista specs y las tablas no se mezclan con ellos.
+   dentro de `tests/cases/` de la pieza, y el spec las recorre con `it.each`. Así las tablas
+   no se mezclan con los specs.
 
-| Tipo        | Sufijo              | Ubicación                                                                   | Comando         |
-| ----------- | ------------------- | --------------------------------------------------------------------------- | --------------- |
-| Unitario    | `.spec.ts`          | `<capa>/__tests__/` (y `__tests__/` del módulo para el service)             | `pnpm test`     |
-| Propiedades | `.property.spec.ts` | `__tests__/` de la pieza (libs, mappers)                                    | `pnpm test`     |
-| Integración | `.int-spec.ts`      | `repositories/__tests__/`: el repository contra SQLite en memoria, sin HTTP | `pnpm test:int` |
-| e2e         | `.e2e-spec.ts`      | `test/e2e/<recurso>/`, un archivo por operación                             | `pnpm test:e2e` |
-| Casos       | `.cases.ts`         | `__tests__/cases/` de la pieza, con el mismo nombre que su spec             | —               |
+| Tipo        | Sufijo              | Ubicación                                                               | Comando         |
+| ----------- | ------------------- | ----------------------------------------------------------------------- | --------------- |
+| Unitario    | `.spec.ts`          | `<capa>/tests/` (y `tests/` del módulo para el service)                 | `pnpm test`     |
+| Propiedades | `.property.spec.ts` | `tests/` de la pieza (libs, mappers)                                    | `pnpm test`     |
+| Integración | `.int-spec.ts`      | `repositories/tests/`: el repository contra SQLite en memoria, sin HTTP | `pnpm test:int` |
+| e2e         | `.e2e-spec.ts`      | `test/e2e/<recurso>/`, un archivo por operación                         | `pnpm test:e2e` |
+| Casos       | `.cases.ts`         | `tests/cases/` de la pieza, con el mismo nombre que su spec             | —               |
 
 ### 13.2. Estructura de un módulo
 
 ```
 src/modules/<x>/
 ├── <x>.service.ts
-├── __tests__/
+├── tests/
 │   ├── <x>.service.create.spec.ts
-│   └── <x>.service.update.spec.ts
+│   ├── <x>.service.update.spec.ts
+│   └── support/                                # soporte de pruebas; producción no lo importa
+│       ├── <x>.builder.ts                      # a<X>().withStatus(...).build()
+│       └── <x>.mocks.ts                        # create<X>RepositoryMock(): jest.Mocked<…>
 ├── business/
 │   ├── <x>.business.ts
-│   └── __tests__/
+│   └── tests/
 │       ├── <x>.business.<regla>.spec.ts        # p. ej. calculate: tabla de decisión + límites
 │       ├── <x>.business.transitions.spec.ts    # transición de estados
 │       └── cases/                              # tablas de la matriz como datos para it.each
 │           ├── <x>.business.<regla>.cases.ts
 │           └── <x>.business.transitions.cases.ts
-├── libs/__tests__/<cálculo>.lib.property.spec.ts
-├── mappers/__tests__/<x>.mapper.spec.ts
-├── repositories/__tests__/<x>.repository.int-spec.ts
-└── testing/                                    # soporte de pruebas; producción no lo importa
-    ├── <x>.builder.ts                          # a<X>().withStatus(...).build()
-    └── <x>.mocks.ts                            # create<X>RepositoryMock(): jest.Mocked<…>
+├── libs/tests/<cálculo>.lib.property.spec.ts
+├── mappers/tests/<x>.mapper.spec.ts
+└── repositories/tests/<x>.repository.int-spec.ts
 ```
 
 Una integración agrega sus fixtures, tomados del contrato del proveedor (TD-R16):
 
 ```
 src/integrations/{internal,external}/<origen>/
-├── __tests__/
-│   ├── <origen>.client.<capacidad>.spec.ts
-│   └── <origen>.client.errors.spec.ts         # tabla de errores de la MS §8.4 (TD-R13)
-└── testing/
-    ├── fixtures/<recurso>.response.json
-    └── <origen>.nock.ts                       # scopes de nock reutilizables
+└── tests/
+    ├── <origen>.client.<capacidad>.spec.ts
+    ├── <origen>.client.errors.spec.ts         # tabla de errores de la MS §8.4 (TD-R13)
+    └── support/
+        ├── fixtures/<recurso>.response.json
+        └── <origen>.nock.ts                   # scopes de nock reutilizables
 ```
 
-Un orquestador sigue el mismo esquema: `__tests__/<proceso>.orchestrator.<flujo>.spec.ts`, con un
+Un orquestador sigue el mismo esquema: `tests/<proceso>.orchestrator.<flujo>.spec.ts`, con un
 archivo para las compensaciones.
 
 En un mm, todo lo anterior vive dentro de `src/domains/<d>/`, sin cambios.
@@ -572,15 +618,15 @@ recurso (su tipo de respuesta, sus semillas) va en `<recurso>.e2e-support.ts`, n
 
 ### 13.4. Convenciones
 
-| Convención   | Regla                                                                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Tamaño       | Un spec que supera ~300 líneas se divide por comportamiento; una tabla de más de ~10 casos va a `cases/*.cases.ts`                    |
-| Nombre       | `<pieza>.<comportamiento>.<tipo>.ts`; el `describe` nombra la técnica: `describe('valores límite: umbral de volumen')`                |
-| Datos        | Por builder de `testing/`; sin literales de entidad repetidos entre tests                                                             |
-| Dobles       | Fábricas tipadas en `testing/`. Solo se simulan repository, clients y contratos de otros dominios; business, mapper y libs van reales |
-| `beforeEach` | Solo arma el módulo de Nest; los datos de cada caso van en el caso                                                                    |
-| Un `it`      | Un comportamiento; varios `expect` solo si verifican lo mismo                                                                         |
-| Dependencias | `testing/` de un módulo no importa `testing/` de otro: si dos módulos comparten soporte, va a `test/support/`                         |
+| Convención   | Regla                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tamaño       | Un spec que supera ~300 líneas se divide por comportamiento; una tabla de más de ~10 casos va a `cases/*.cases.ts`                          |
+| Nombre       | `<pieza>.<comportamiento>.<tipo>.ts`; el `describe` nombra la técnica: `describe('valores límite: umbral de volumen')`                      |
+| Datos        | Por builder de `tests/support/`; sin literales de entidad repetidos entre tests                                                             |
+| Dobles       | Fábricas tipadas en `tests/support/`. Solo se simulan repository, clients y contratos de otros dominios; business, mapper y libs van reales |
+| `beforeEach` | Solo arma el módulo de Nest; los datos de cada caso van en el caso                                                                          |
+| Un `it`      | Un comportamiento; varios `expect` solo si verifican lo mismo                                                                               |
+| Dependencias | `tests/support/` de un módulo no importa `tests/support/` de otro: si dos módulos comparten soporte, va a `test/support/`                   |
 
 ### 13.5. Alternativa descartada
 

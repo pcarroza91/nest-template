@@ -1,5 +1,5 @@
 import { BusinessRuleViolationException } from 'src/common/exceptions/domain-exceptions';
-import { aResource } from '../../testing/resource.builder';
+import { aResource } from '../../tests/support/resource.builder';
 import { ResourceBusiness } from '../resource.business';
 import {
   INVALID_TRANSITIONS,

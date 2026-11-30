@@ -182,11 +182,11 @@ modules/<x>/
 ├── <x>.module.ts
 ├── <x>.controller.ts
 ├── <x>.service.ts
-└── __tests__/
+└── tests/
     └── <x>.service.<comportamiento>.spec.ts
 ```
 
-Todo módulo los tiene desde que nace. Los tests de cada pieza viven en `__tests__/` de su carpeta, un
+Todo módulo los tiene desde que nace. Los tests de cada pieza viven en `tests/` de su carpeta, un
 spec por comportamiento; la organización completa está en la
 [guía de diseño de pruebas, §13](../testing/test-design.md#13-organización-de-las-pruebas).
 
@@ -201,7 +201,7 @@ spec por comportamiento; la organización completa está en la
   delegan en el mismo service.
 - **`<x>.service.ts`**: coordina repository, business, mapper, services de otros módulos y clients
   de `integrations/`; no decide, no consulta y no calcula. Es la única pieza que otros módulos pueden usar.
-- **`__tests__/<x>.service.<comportamiento>.spec.ts`**: nacen cuando el service deja de devolver stubs.
+- **`tests/<x>.service.<comportamiento>.spec.ts`**: nacen cuando el service deja de devolver stubs.
 
 ### 4.2. `models/`: DTOs, enums, interfaces, tipos y constantes
 
@@ -287,7 +287,7 @@ modules/<x>/mappers/
 ```
 modules/<x>/business/
 ├── <x>.business.ts
-└── __tests__/
+└── tests/
     └── <x>.business.<regla>.spec.ts
 ```
 
@@ -306,7 +306,7 @@ modules/<x>/business/
 ```
 modules/<x>/libs/
 ├── <cálculo>.lib.ts
-└── __tests__/
+└── tests/
     └── <cálculo>.lib.property.spec.ts
 ```
 
@@ -324,7 +324,8 @@ modules/<x>/
 ├── <x>.module.ts                 # registra controllers y providers · exporta solo el service
 ├── <x>.controller.ts             # rutas y validación; delega en el service
 ├── <x>.service.ts                # coordina: repository · business · mapper
-├── __tests__/                    # specs del service, uno por comportamiento
+├── tests/                        # specs del service, uno por comportamiento
+│   └── support/                  # builders y dobles del módulo; producción no lo importa
 │
 ├── models/                       # solo definiciones; no importa el resto del módulo
 │   ├── dto/                      # público: contrato HTTP
@@ -346,11 +347,10 @@ modules/<x>/
 │   └── <x>.mapper.ts             # entidad → DTO de salida
 ├── business/
 │   ├── <x>.business.ts           # reglas, validaciones, transiciones; síncrono
-│   └── __tests__/                # un spec por regla; tablas de casos en cases/*.cases.ts
+│   └── tests/                # un spec por regla; tablas de casos en cases/*.cases.ts
 ├── libs/                         # opcional
 │   ├── <cálculo>.lib.ts          # cálculo puro genérico; no es provider, se importa directo
-│   └── __tests__/
-└── testing/                      # builders y dobles del módulo; producción no lo importa
+│   └── tests/
 ```
 
 El módulo `resource` del template tiene todo salvo `libs/` y `events/`.
@@ -790,8 +790,8 @@ src/integrations/
 │   ├── academic/                           # un módulo por dominio
 │   │   ├── academic-integration.module.ts  # registra y exporta solo el client
 │   │   ├── academic.client.ts              # métodos por capacidad: getCourse, getCourses
-│   │   ├── __tests__/                      # un spec por capacidad + tabla de errores
-│   │   ├── testing/                        # fixtures del contrato del proveedor y scopes de nock
+│   │   ├── tests/                          # un spec por capacidad + tabla de errores
+│   │   │   └── support/                    # fixtures del contrato del proveedor y scopes de nock
 │   │   ├── mappers/
 │   │   │   └── academic.mapper.ts          # forma remota → tipo propio
 │   │   └── models/
@@ -966,7 +966,7 @@ src/orchestrator/
     ├── enrollment-process.module.ts         # importa los módulos e integraciones que coordina
     ├── enrollment-process.controller.ts     # el endpoint del proceso
     ├── enrollment-process.orchestrator.ts   # los pasos, en orden, y su compensación
-    ├── __tests__/                           # un spec por flujo y uno de compensaciones
+    ├── tests/                           # un spec por flujo y uno de compensaciones
     └── models/                              # DTOs de entrada y salida del proceso
 ```
 

@@ -21,7 +21,7 @@ const BRANCH_THRESHOLDS = [
   { glob: './**/orchestrator/**/*.orchestrator.ts', match: /\.orchestrator\.ts$/, branches: 90 },
 ];
 
-const TEST_CODE = /\/(__tests__|testing)\/|\.(spec|int-spec|e2e-spec|cases)\.ts$/;
+const TEST_CODE = /\/tests\/|\.(spec|int-spec|e2e-spec|cases)\.ts$/;
 
 function sourceFiles(dir) {
   if (!existsSync(dir)) return [];
@@ -59,8 +59,7 @@ module.exports = {
     '\\.entity\\.ts$',
     '\\.dto\\.ts$',
     'main\\.ts$',
-    '/__tests__/',
-    '/testing/',
+    '/tests/',
     '\\.cases\\.ts$',
   ],
   coverageThreshold,

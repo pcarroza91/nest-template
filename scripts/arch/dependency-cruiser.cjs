@@ -21,7 +21,7 @@ const HTTP_CLIENTS = 'node_modules/(?:@nestjs/axios|axios|got|node-fetch|undici|
 const ORM = 'node_modules/(?:typeorm|@nestjs/typeorm)/';
 const NOT_TYPE_ONLY = { dependencyTypesNot: ['type-only'] };
 /** Soporte y specs de prueba (docs/testing/test-design.md §13). */
-const TEST_CODE = '/(?:__tests__|testing)/|\\.(?:spec|int-spec|e2e-spec|cases)\\.ts$';
+const TEST_CODE = '/tests/|\\.(?:spec|int-spec|e2e-spec|cases)\\.ts$';
 
 /** @type {import('dependency-cruiser').IForbiddenRuleType[]} */
 const msRules = [
@@ -197,7 +197,7 @@ const msRules = [
   {
     name: 'TD-R20-produccion-no-importa-pruebas',
     comment:
-      'El código de producción no importa __tests__/, testing/ ni specs (docs/testing/test-design.md §13).',
+      'El código de producción no importa tests/ ni specs (docs/testing/test-design.md §13).',
     severity: 'error',
     from: { path: '^src/', pathNot: TEST_CODE },
     to: { path: `^src/.*(?:${TEST_CODE})` },
@@ -216,10 +216,14 @@ function mmRules(manifest) {
       to: { path: '^src/domains/(?!$1/)' },
     },
     {
-      name: 'AR-03-de-otro-dominio-solo-public',
+      name: 'AR-03-de-otro-dominio-solo-public-y-contratos',
+      comment: 'De otro dominio solo se importa su public/ y su <d>-contracts.module.',
       severity: 'error',
       from: { path: '^src/domains/([^/]+)/integrations/domains/' },
-      to: { path: '^src/domains/(?!$1/)[^/]+/(?!public/)' },
+      to: {
+        path: '^src/domains/(?!$1/)',
+        pathNot: '^src/domains/[^/]+/(?:public/|[^/]+-contracts\\.module\\.ts$)',
+      },
     },
     {
       name: 'AR-03-cada-origen-importa-su-dominio',
@@ -229,24 +233,117 @@ function mmRules(manifest) {
       to: { path: '^src/domains/', pathNot: '^src/domains/(?:$1|$2)/' },
     },
     {
-      name: 'AR-09-public-solo-importa-public',
-      comment: 'Los contratos, modelos y eventos públicos solo importan otros archivos de public/.',
+      name: 'AR-03-integracion-por-index',
+      comment: 'Módulos y orquestadores importan una integración solo por su index.ts.',
       severity: 'error',
-      from: { path: '^src/domains/([^/]+)/public/(?:models|events)/' },
-      to: { path: '^src/(?!domains/$1/public/)' },
+      from: { path: '^src/domains/[^/]+/(?:modules|orchestrator)/', pathNot: TEST_CODE },
+      to: {
+        path: '^src/domains/[^/]+/integrations/(?:domains|internal|external)/[^/]+/(?!index\\.ts$)',
+      },
+    },
+    {
+      name: 'AR-03-base-http-solo-integrations',
+      comment: 'La base HTTP de common/integration/ solo la usan las integraciones.',
+      severity: 'error',
+      from: {
+        path: '^src/',
+        pathNot: `${INTEGRATIONS}|^src/common/integration/|${TEST_CODE}`,
+      },
+      to: { path: '^src/common/integration/' },
+    },
+    {
+      name: 'AR-04-eventos-solo-por-su-ruta',
+      comment:
+        'Los eventos se importan desde public/events/: el resto de public/ no los reexporta.',
+      severity: 'error',
+      from: { path: '^src/domains/([^/]+)/public/(?!events/)' },
+      to: { path: '^src/domains/$1/public/events/' },
+    },
+    {
+      name: 'AR-08-orquestador-no-llama-a-otro',
+      severity: 'error',
+      from: { path: '^src/domains/([^/]+)/orchestrator/([^/]+)/' },
+      to: { path: '^src/domains/$1/orchestrator/(?!$2/)' },
+    },
+    {
+      name: 'AR-09-public-solo-importa-public',
+      comment: 'public/ solo contiene definiciones: no importa otras capas ni librerías.',
+      severity: 'error',
+      from: { path: '^src/domains/([^/]+)/public/', pathNot: TEST_CODE },
+      to: { pathNot: '^src/domains/$1/public/' },
+    },
+    {
+      name: 'AR-09-eventos-son-hoja',
+      comment: 'public/events/ no importa nada fuera de public/events/ de su dominio.',
+      severity: 'error',
+      from: { path: '^src/domains/([^/]+)/public/events/', pathNot: TEST_CODE },
+      to: { pathNot: '^src/domains/$1/public/events/' },
+    },
+    {
+      name: 'AR-capas-contracts-module',
+      comment: 'El contracts module solo usa los modules/ y el public/ de su dominio.',
+      severity: 'error',
+      from: { path: '^src/domains/([^/]+)/[^/]+-contracts\\.module\\.ts$' },
+      to: { path: '^src/', pathNot: '^src/domains/$1/(?:modules|public)/' },
+    },
+    {
+      name: 'AR-capas-domain-module',
+      comment: 'El domain module solo compone los modules/ y orchestrator/ de su dominio.',
+      severity: 'error',
+      from: { path: '^src/domains/([^/]+)/[^/]+-domain\\.module\\.ts$' },
+      to: { path: '^src/', pathNot: '^src/domains/$1/(?:modules|orchestrator)/' },
+    },
+    {
+      name: 'AR-capas-database',
+      comment: 'database/ solo usa common/, config/ y su propia carpeta.',
+      severity: 'error',
+      from: { path: '^src/domains/([^/]+)/database/' },
+      to: { path: '^src/', pathNot: '^src/(?:common|config)/|^src/domains/$1/database/' },
+    },
+    {
+      name: 'AR-capas-raiz-del-dominio-privada',
+      comment:
+        'Módulos y orquestadores no importan el domain module, el contracts module ni migraciones.',
+      severity: 'error',
+      from: { path: '^src/domains/([^/]+)/(?:modules|orchestrator)/', pathNot: TEST_CODE },
+      to: {
+        path: '^src/domains/$1/(?:[^/]+-(?:domain|contracts)\\.module\\.ts$|database/migrations/)',
+      },
     },
   ];
 
-  for (const [domain, deps] of Object.entries(manifest)) {
-    const allowed = [...new Set([...(deps.calls ?? []), ...(deps.subscribes ?? [])])];
-    const exclusions = [domain, ...allowed].map((d) => `${d}/`).join('|');
+  const domains = Object.keys(manifest).filter((key) => key !== 'eventCycles');
+
+  for (const domain of domains) {
+    const { calls = [], subscribes = [] } = manifest[domain];
+    const allowed = [...new Set([domain, ...calls, ...subscribes])];
     rules.push({
       name: `AR-04-${domain}-solo-dominios-declarados`,
       comment: `${domain} solo usa los dominios de su calls/subscribes en architecture/domains.json.`,
       severity: 'error',
       from: { path: `^src/domains/${domain}/` },
-      to: { path: `^src/domains/(?!${exclusions})` },
+      to: { path: `^src/domains/(?!(?:${allowed.join('|')})/)` },
     });
+
+    for (const other of subscribes.filter((d) => !calls.includes(d))) {
+      rules.push({
+        name: `AR-04-${domain}-solo-escucha-${other}`,
+        comment: `${domain} declara ${other} en subscribes: solo importa su public/events/.`,
+        severity: 'error',
+        from: { path: `^src/domains/${domain}/` },
+        to: { path: `^src/domains/${other}/(?!public/events/)` },
+      });
+    }
+
+    for (const other of calls.filter((d) => !subscribes.includes(d))) {
+      rules.push({
+        name: `AR-04-${domain}-eventos-requieren-subscribes`,
+        comment: `Para escuchar a ${other}, ${domain} lo declara en subscribes.`,
+        severity: 'error',
+        from: { path: `^src/domains/${domain}/` },
+        to: { path: `^src/domains/${other}/public/events/` },
+      });
+    }
   }
 
   return rules;

@@ -192,19 +192,19 @@ flowchart TB
     linkStyle 16 stroke:#dc2626,stroke-width:2px,color:#dc2626
 ```
 
-| Nivel   | Capa                   | Responsabilidad                                                                                                    | Puede depender de                                                                                                | No depende de                                   |
-| ------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Proceso | `bootstrap`            | Arrancar, aplicar lo transversal (seguridad, validación, sobre, errores) y registrar cada `<d>-domain.module`.     | los dominios, `health`, `common`, `config`                                                                       | —                                               |
-| Proceso | `health`               | Informar si el proceso y sus dependencias responden. Una sola para todo el monolito.                               | `common`                                                                                                         | los dominios                                    |
-| Proceso | `common`               | Piezas transversales sin dominio: sobre, excepciones, paginación, guards, contexto, transacciones, eventos y HTTP. | `config` (solo el enum de entornos)                                                                              | los dominios                                    |
-| Proceso | `config`               | Leer y validar el entorno; construir las conexiones a BD y el logger.                                              | —                                                                                                                | los dominios, `common`                          |
-| Dominio | `<d>-domain.module`    | Componer el dominio y sus rutas.                                                                                   | sus `modules/` y `orchestrator/`                                                                                 | otro dominio                                    |
-| Dominio | `<d>-contracts.module` | Vincular cada contrato con el service que lo implementa y exportarlo.                                              | sus `modules/` y su `public/`                                                                                    | otro dominio; `orchestrator`                    |
-| Dominio | `<d>-database.module`  | Crear la conexión del dominio y proveer su `<D>Transaction` ([§9.2](#92-transacciones)).                           | `common`, `config`                                                                                               | otro dominio                                    |
-| Dominio | `public`               | Declarar lo que el dominio ofrece: contratos, modelos y eventos. Sin lógica ni cableado.                           | solo su propio `public/`                                                                                         | todo lo demás                                   |
-| Dominio | `modules`              | Implementar cada capacidad.                                                                                        | su `public/`, sus `integrations/`, `common`, contrato público de otro módulo, `<d>-database` y `<d>.transaction` | otro dominio; `orchestrator`; `config` directo  |
-| Dominio | `orchestrator`         | Coordinar un proceso de varios pasos del dominio dueño.                                                            | services exportados de sus módulos, sus `integrations/`, su `public/`, `common`                                  | otro dominio; otro orquestador                  |
-| Dominio | `integrations`         | Única entrada de lo ajeno.                                                                                         | `common`, `ConfigService`; en `domains/<o>/`, además `public/` y `<o>-contracts.module` de ese dominio `<o>`     | `modules/` ni `orchestrator/` de ningún dominio |
+| Nivel   | Capa                   | Responsabilidad                                                                                                      | Puede depender de                                                                                            | No depende de                                   |
+| ------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| Proceso | `bootstrap`            | Arrancar, aplicar lo transversal (seguridad, validación, sobre, errores) y registrar cada `<d>-domain.module`.       | los dominios, `health`, `common`, `config`                                                                   | —                                               |
+| Proceso | `health`               | Informar si el proceso y sus dependencias responden. Una sola para todo el monolito.                                 | `common`                                                                                                     | los dominios                                    |
+| Proceso | `common`               | Piezas transversales sin dominio: sobre, excepciones, paginación, guards, contexto, transacciones, eventos y HTTP.   | `config` (solo el enum de entornos)                                                                          | los dominios                                    |
+| Proceso | `config`               | Leer y validar el entorno; construir las conexiones a BD y el logger.                                                | —                                                                                                            | los dominios, `common`                          |
+| Dominio | `<d>-domain.module`    | Componer el dominio y sus rutas.                                                                                     | sus `modules/` y `orchestrator/`                                                                             | otro dominio                                    |
+| Dominio | `<d>-contracts.module` | Vincular cada contrato con el service que lo implementa y exportarlo.                                                | sus `modules/` y su `public/`                                                                                | otro dominio; `orchestrator`                    |
+| Dominio | `database`             | Crear la conexión del dominio, proveer su `DomainTransaction` y guardar sus migraciones ([§9.2](#92-transacciones)). | `common`, `config` y su propia carpeta                                                                       | otro dominio; `modules`, `orchestrator`         |
+| Dominio | `public`               | Declarar lo que el dominio ofrece: contratos, modelos y eventos. Sin lógica ni cableado.                             | solo su propio `public/`                                                                                     | todo lo demás                                   |
+| Dominio | `modules`              | Implementar cada capacidad.                                                                                          | su `public/`, sus `integrations/`, `common`, contrato público de otro módulo, `<d>-database.module`          | otro dominio; `orchestrator`; `config` directo  |
+| Dominio | `orchestrator`         | Coordinar un proceso de varios pasos del dominio dueño.                                                              | services exportados de sus módulos, sus `integrations/`, su `public/`, `common`                              | otro dominio; otro orquestador                  |
+| Dominio | `integrations`         | Única entrada de lo ajeno.                                                                                           | `common`, `ConfigService`; en `domains/<o>/`, además `public/` y `<o>-contracts.module` de ese dominio `<o>` | `modules/` ni `orchestrator/` de ningún dominio |
 
 - Las capas del proceso no conocen ningún dominio: si algo de `common/` necesita uno, no es de
   `common/`.
@@ -223,8 +223,9 @@ src/
 │   ├── academic/
 │   │   ├── academic-domain.module.ts     # compone el dominio y sus rutas
 │   │   ├── academic-contracts.module.ts  # contrato → service
-│   │   ├── academic-database.module.ts   # conexión del dominio (§9.2)
-│   │   ├── academic.transaction.ts       # transacciones del dominio (§9.2)
+│   │   ├── database/                     # persistencia del dominio (§9.2)
+│   │   │   ├── academic-database.module.ts
+│   │   │   └── migrations/               # solo sus tablas
 │   │   ├── public/                       # solo definiciones
 │   │   │   ├── contracts/                # un contrato por capacidad
 │   │   │   ├── models/                   # tipos de los contratos: serializables
@@ -232,11 +233,10 @@ src/
 │   │   │   └── index.ts
 │   │   ├── modules/                      # anatomía de la MS §4 (+ listeners/ · jobs/)
 │   │   ├── orchestrator/                 # opcional: §7
-│   │   ├── integrations/                 # todo lo que consume de afuera: §6
-│   │   │   ├── domains/identity/         # otro dominio del monolito (en proceso)
-│   │   │   ├── internal/billing/         # microservicio nuestro (HTTP)
-│   │   │   └── external/mailer/          # servicio de un tercero (HTTP)
-│   │   └── migrations/                   # solo sus tablas
+│   │   └── integrations/                 # todo lo que consume de afuera: §6
+│   │       ├── domains/identity/         # otro dominio del monolito (en proceso)
+│   │       ├── internal/billing/         # microservicio nuestro (HTTP)
+│   │       └── external/mailer/          # servicio de un tercero (HTTP)
 │   └── enrollment/
 │       └── …
 ├── common/                               # compartido, sin dominio
@@ -278,26 +278,104 @@ Tiene dos tipos de operación:
 - **Consulta:** pregunta y no cambia nada (`getCourses`).
 - **Comando:** cambia algo (`reserve`).
 
-```ts
-// domains/academic/public/contracts/seats.contract.ts
-export abstract class SeatsContract {
-  abstract reserve(command: ReserveSeat): Promise<void>;
-  abstract release(command: ReleaseSeat): Promise<void>; // deshace reserve
-}
+El ejemplo es la capacidad de cupos de `academic`, en cuatro piezas.
 
-// domains/academic/public/models/reserve-seat.ts
+**1. El contrato**: qué promete hacer el dominio.
+
+`domains/academic/public/contracts/seats.contract.ts`
+
+```ts
+export abstract class SeatsContract {
+  abstract getSeats(sectionIds: string[]): Promise<SectionSeats[]>;
+
+  abstract getSeatsByCourses(courseIds: string[]): Promise<SectionSeats[]>;
+
+  abstract getReservations(operationIds: string[]): Promise<SeatReservation[]>;
+
+  abstract reserve(command: ReserveSeat): Promise<void>;
+
+  abstract release(command: ReleaseSeat): Promise<void>;
+
+  abstract confirm(command: ConfirmSeat): Promise<void>;
+
+  abstract revertConfirmation(command: RevertSeatConfirmation): Promise<void>;
+}
+```
+
+**2. Los modelos**: lo que entra y sale del contrato, un archivo cada uno. `operationId` identifica el intento y las fechas van en ISO.
+
+`domains/academic/public/models/section-seats.ts`
+
+```ts
+export interface SectionSeats {
+  sectionId: string;
+  courseId: string;
+  total: number;
+  available: number;
+}
+```
+
+`domains/academic/public/models/seat-reservation.ts`
+
+```ts
+export interface SeatReservation {
+  operationId: string;
+  sectionId: string;
+  status: 'reserved' | 'confirmed' | 'released';
+  reservedAt: string;
+}
+```
+
+`domains/academic/public/models/reserve-seat.ts`
+
+```ts
 export interface ReserveSeat {
-  operationId: string; // identifica este intento
+  operationId: string;
   sectionId: string;
 }
+```
 
-// domains/academic/modules/section/section.service.ts
-@Injectable()
-export class SectionService implements SeatsContract {
-  // …
+`domains/academic/public/models/release-seat.ts`
+
+```ts
+export interface ReleaseSeat {
+  operationId: string;
+  sectionId: string;
 }
+```
 
-// domains/academic/academic-contracts.module.ts
+`domains/academic/public/models/confirm-seat.ts`
+
+```ts
+export interface ConfirmSeat {
+  operationId: string;
+  sectionId: string;
+}
+```
+
+`domains/academic/public/models/revert-seat-confirmation.ts`
+
+```ts
+export interface RevertSeatConfirmation {
+  operationId: string;
+  sectionId: string;
+}
+```
+
+**3. La implementación**: el service del módulo dueño, que implementa los siete métodos.
+
+`domains/academic/modules/section/section.service.ts`
+
+```ts
+@Injectable()
+export class SectionService implements SeatsContract {}
+```
+
+**4. El cableado**: vincula el contrato con el service.
+
+`domains/academic/academic-contracts.module.ts`
+
+```ts
 @Module({
   imports: [SectionModule],
   providers: [{ provide: SeatsContract, useExisting: SectionService }],
@@ -430,8 +508,9 @@ export class AcademicIntegrationModule {}
   contratos.
 - **Una clase que solo reenvía métodos** sin traducir, combinar ni salir por HTTP no se crea.
 - **Los eventos de otro dominio también entran por aquí.** El `index.ts` los reexporta desde
-  `@domains/<origen>/public/events` y el listener importa desde la integración. Una integración que
-  **solo escucha** no tiene module: solo el `index.ts`.
+  `@domains/<origen>/public/events` y el listener importa desde la integración. El resto de `public/`
+  no reexporta eventos: así se distingue quién escucha. Una integración que **solo escucha** no tiene
+  module: solo el `index.ts`.
 - **Una integración nunca contiene reglas de negocio** del dominio que consume y nunca importa sus
   `modules/` ni su `orchestrator/`.
 
@@ -453,19 +532,90 @@ Aquí «remoto» incluye un comando de otro dominio, aunque hoy viaje en memoria
 
 Un orquestador ([MS §8.6](modular-microservice.md#86-orquestación-de-procesos)) vive en el dominio
 **dueño del proceso** y usa contratos de otros dominios a través de las integraciones de su dominio.
-Registra el proceso antes de empezar y anota su estado, a través de un módulo de su dominio:
+Registra el proceso antes de empezar y anota su estado, a través de un módulo de su dominio.
+
+El ejemplo es la matrícula, un proceso de `enrollment` en tres pasos: reservar el cupo en `academic`,
+cobrar en `billing` y crear la matrícula. Si algo falla, se deshace en orden inverso.
+
+**1. El orquestador**: la secuencia de pasos y su compensación.
+
+`domains/enrollment/orchestrator/enrollment-process/enrollment-process.orchestrator.ts`
 
 ```ts
-const process = await this.requests.start(dto); // queda registrado
-try {
-  await this.seats.reserve({ operationId: process.id, sectionId: dto.sectionId });
-  const result = await this.enrollments.create(process.id, dto);
-  await this.requests.complete(process.id);
-  return result;
-} catch (error) {
-  await this.compensate(process.id, dto); // libera; si falla, queda pendiente
-  throw error;
+@Injectable()
+export class EnrollmentProcessOrchestrator {
+  private readonly logger = new Logger(EnrollmentProcessOrchestrator.name);
+
+  constructor(
+    private readonly requests: EnrollmentRequestService,
+    private readonly seats: SeatsContract,
+    private readonly billing: BillingClient,
+    private readonly enrollments: EnrollmentService,
+  ) {}
+
+  async enroll(dto: CreateEnrollmentDto): Promise<EnrollmentDto> {
+    const request = await this.requests.start(dto);
+    const operationId = request.id;
+
+    try {
+      await this.seats.reserve({ operationId, sectionId: dto.sectionId });
+      await this.billing.createCharge(operationId, request.amount);
+      const enrollment = await this.enrollments.create(operationId, dto);
+      await this.requests.complete(operationId);
+      return enrollment;
+    } catch (error) {
+      await this.compensate(operationId, dto.sectionId);
+      throw error;
+    }
+  }
+
+  async compensate(operationId: string, sectionId: string): Promise<void> {
+    try {
+      await this.enrollments.cancel(operationId);
+      await this.billing.cancelCharge(operationId);
+      await this.seats.release({ operationId, sectionId });
+      await this.requests.fail(operationId);
+    } catch (error) {
+      this.logger.error(`Compensación pendiente: ${operationId}`, error);
+      await this.requests.markPending(operationId);
+    }
+  }
 }
+```
+
+**2. El controller**: la entrada HTTP del proceso.
+
+`domains/enrollment/orchestrator/enrollment-process/enrollment-process.controller.ts`
+
+```ts
+@Controller('v1/enrollment-processes')
+export class EnrollmentProcessController {
+  constructor(private readonly orchestrator: EnrollmentProcessOrchestrator) {}
+
+  @Post()
+  create(@Body() dto: CreateEnrollmentDto): Promise<EnrollmentDto> {
+    return this.orchestrator.enroll(dto);
+  }
+}
+```
+
+**3. El module**: reúne los módulos y las integraciones del proceso. Va en los `children` del
+`RouterModule` del dominio ([§4](#rutas)).
+
+`domains/enrollment/orchestrator/enrollment-process/enrollment-process.module.ts`
+
+```ts
+@Module({
+  imports: [
+    EnrollmentRequestModule,
+    EnrollmentModule,
+    AcademicIntegrationModule,
+    BillingIntegrationModule,
+  ],
+  controllers: [EnrollmentProcessController],
+  providers: [EnrollmentProcessOrchestrator],
+})
+export class EnrollmentProcessModule {}
 ```
 
 Además de las reglas de la MS §8.6:
@@ -526,21 +676,24 @@ dependencia nueva es un cambio del manifiesto, revisado como cualquier otro:
 | `calls`      | «Te pido cosas y espero respuesta» | Contratos, modelos y su contracts module |
 | `subscribes` | «Escucho lo que avisas»            | Solo `public/events/`                    |
 
-**Verificación** (`pnpm arch:check`, obligatorio para integrar). Esto es lo que debe comprobar; qué
-parte ya está automatizada está en [§11](#11-gobierno):
+**Verificación** (`pnpm arch:check`, obligatorio para integrar):
 
 1. **dependency-cruiser**, con reglas generadas desde el manifiesto:
-   - solo `integrations/domains/` importa otro dominio, y solo lo que su declaración permite;
+   - solo `integrations/domains/` importa otro dominio, y solo su `public/` y su contracts module;
+   - quien solo declara `subscribes` importa solo `public/events/`; quien solo declara `calls` no
+     importa eventos;
+   - módulos y orquestadores entran a una integración por su `index.ts`;
    - `public/` solo importa `public/` de su dominio, y `public/events/` solo `public/events/`;
+   - los archivos de la raíz del dominio respetan la tabla de [§3](#3-capas);
    - `modules/` no importa `orchestrator/`; un orquestador no importa otro orquestador;
-   - sin imports circulares (`no-circular`) en todo `src/`.
+   - sin imports circulares en todo `src/`.
 2. **Grafo del manifiesto:** `calls` debe ser acíclico, incluidos los ciclos indirectos (A → B → C →
-   A). El script falla con el camino del ciclo.
-3. **`forwardRef` prohibido** fuera de `common/` (regla de ESLint `no-restricted-syntax`): en Nest es
-   la forma habitual de esconder un ciclo.
-4. **Suscripciones:** cada evento de otro dominio que reexporta
-   `integrations/domains/<origen>/index.ts` debe estar en su `subscribes`. Un ciclo en el grafo de
-   eventos se rechaza salvo que el manifiesto lo marque con su condición de término.
+   A). Un ciclo en el grafo de eventos se rechaza salvo que el manifiesto lo marque con su condición
+   de término.
+3. **ESLint:** `forwardRef` prohibido fuera de `common/` (en Nest es la forma habitual de esconder un
+   ciclo) y `@InjectRepository` prohibido dentro de un dominio.
+
+Las reglas se prueban con `pnpm arch:test`: un monolito de ejemplo válido y un caso por violación.
 
 Detectar ciclos de imports no basta: un binding o un evento puede crear una dependencia que el
 grafo de imports no muestra. Por eso el manifiesto es la fuente y los imports se validan contra él.
@@ -555,15 +708,22 @@ grafo de imports no muestra. Por eso el manifiesto es la fuente y los imports se
 
 ### 9.1 Datos
 
-1. Cada tabla lleva el **prefijo de su dominio** (`academic_courses`). Lo pone la conexión con
-   `entityPrefix`; las entidades declaran el nombre sin prefijo.
-2. Cada dominio tiene sus propias migraciones y su propia tabla de registro
+1. Las tablas llevan **solo su nombre**, sin prefijo del dominio (`courses`). Como la base es
+   compartida, ese nombre es **único en todo el monolito**: dos dominios no pueden usar el mismo.
+2. Cada dominio tiene sus propias migraciones, en `database/migrations/`, y su propia tabla de registro
    (`migrationsTableName: 'academic_migrations'`).
 3. Entre dominios no hay FKs, relaciones del ORM ni joins. De otro dominio solo se guarda el id.
 4. **Nunca `dropSchema` ni `dropDatabase` en una base compartida:** borran las tablas de todos los
    dominios.
 
 ### 9.2 Transacciones
+
+Una **transacción** es un grupo de operaciones sobre la base de datos que se aplica completo o no se
+aplica. Si todas salen bien, se confirma (_commit_); si una falla, se revierten las anteriores
+(_rollback_) y los datos quedan como estaban. Por ejemplo, guardar una matrícula y su historial: no
+puede quedar una sin el otro.
+
+Reglas:
 
 1. **Una transacción nunca cruza dominios**, aunque compartan la base.
 2. Cada dominio usa **su propia conexión** (un `DataSource` con nombre) a la misma base, para que la
@@ -575,35 +735,38 @@ grafo de imports no muestra. Por eso el manifiesto es la fuente y los imports se
    contrato en proceso.
 
 ```ts
-// domains/academic/academic.transaction.ts: la base viene de common/
-export class AcademicTransaction extends DomainTransaction {}
-
-// domains/academic/academic-database.module.ts: lo importan los módulos del dominio
+// domains/academic/database/academic-database.module.ts: lo importan los módulos del dominio
 @Module({
   imports: [
     TypeOrmModule.forRootAsync({
       name: 'academic',
       // `name` va también en lo que devuelve la factory; sin él falla el cierre de la aplicación
-      useFactory: () => ({ name: 'academic', entityPrefix: 'academic_' /* … */ }),
+      useFactory: () => ({ name: 'academic' /* … */ }),
     }),
   ],
   providers: [
     {
-      provide: AcademicTransaction,
+      provide: DomainTransaction, // la clase de common/: no hay una por dominio
       inject: [getDataSourceToken('academic')],
-      useFactory: (dataSource: DataSource) => new AcademicTransaction('academic', dataSource),
+      useFactory: (dataSource: DataSource) => new DomainTransaction('academic', dataSource),
     },
   ],
-  exports: [AcademicTransaction],
+  exports: [DomainTransaction],
 })
 export class AcademicDatabaseModule {}
 
-// dentro de un repository
+// en un repository de cualquier dominio
+constructor(private readonly tx: DomainTransaction) {}
+
 return this.tx.manager.getRepository(CourseEntity).findOneBy({ id });
 ```
 
 **Acceso a la base**
 
+- Todos inyectan la misma clase, `DomainTransaction`. Cada módulo recibe la de su dominio porque
+  importa su database module. Ese module **no se reexporta**: así no llega a otro dominio.
+- La conexión descubre las entidades de su dominio por patrón de archivos
+  (`__dirname + '/**/*.entity{.ts,.js}'`), sin importarlas.
 - Los repositories acceden **solo por `tx.manager`**, que entrega la transacción en curso o la
   conexión del dominio. `@InjectRepository` queda fuera de la transacción y no se usa.
 - Si se pide el `manager` de un dominio dentro de la transacción de otro, **falla con un error**. Así
@@ -695,35 +858,34 @@ requieren:
 | Autorización                 | El actor del contexto, en memoria.                       | Token propagado e identidad de servicio entre servicios.                           |
 | Latencia y fallos            | Llamada en memoria; falla con el proceso.                | Red: timeouts, 502 y degradación; las lecturas por lote se vuelven indispensables. |
 | Eventos                      | En memoria, tras el commit.                              | Broker con outbox; consistencia eventual explícita.                                |
-| Datos                        | Misma base, tablas con prefijo.                          | Base de datos propia y migración de los datos.                                     |
+| Datos                        | Misma base, tablas propias.                              | Base de datos propia y migración de los datos.                                     |
 
 **Cambian** conexiones, imports, infraestructura y datos. **No cambian** las reglas de negocio ni los
 contratos. Si un paso exige cambiar la lógica de otro dominio, una regla de esta guía se rompió antes.
 
 ## 11. Gobierno
 
-**Auto** indica que `arch:check` lo verifica hoy. **Pendiente** indica una verificación automática
-que aún no existe o está incompleta: mientras tanto se revisa a mano.
+**Auto** indica que lo verifica `arch:check`. Lo demás se revisa a mano o con pruebas.
 
-| Regla | Descripción                                                                                                                    | Cómo se verifica                                                                 |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| AR-01 | Cada dominio es dueño de sus módulos, sus tablas y sus migraciones.                                                            | Auto: dominios contra manifiesto. Revisión: tablas y migraciones                 |
-| AR-02 | Los módulos exponen sus propios endpoints HTTP, sin pasar por `public/` ni por un orquestador.                                 | Revisión                                                                         |
-| AR-03 | Todo lo ajeno entra por `integrations/` (`domains/`, `internal/`, `external/`); solo `domains/<origen>/` importa otro dominio. | Auto: dependency-cruiser y manifiesto. Pendiente: permitir `contracts.module`    |
-| AR-04 | `calls` habilita contratos; `subscribes`, solo `public/events/`.                                                               | Auto: dominios declarados. Pendiente: distinguir `calls` de `subscribes`         |
-| AR-05 | Las dependencias estructurales y síncronas entre dominios forman un DAG declarado.                                             | Auto: `calls` acíclico. Pendiente: depende de AR-04                              |
-| AR-06 | Los ciclos de eventos solo existen declarados y con condición de término.                                                      | Auto: script del manifiesto                                                      |
-| AR-07 | Una integración no tiene clases que solo reenvían.                                                                             | Revisión                                                                         |
-| AR-08 | Los orquestadores son opcionales, no deciden, no llaman a otros orquestadores ni implementan contratos.                        | Pendiente (orquestadores de dominios). Revisión                                  |
-| AR-09 | `public/` solo contiene definiciones serializables y solo importa `public/`; `public/events/` es una hoja.                     | Auto: solo `models/` y `events/`. Pendiente: todo `public/`, librerías y la hoja |
-| AR-10 | Los contratos se diseñan como remotos: por lote, gruesos, con errores declarados y evolución aditiva.                          | Revisión                                                                         |
-| AR-11 | El dueño del contrato autoriza; el actor siempre es explícito.                                                                 | Tests del service que implementa el contrato                                     |
-| AR-12 | No hay transacciones entre dominios ni llamadas a otro dominio dentro de una transacción.                                      | Revisión y tests                                                                 |
-| AR-13 | No hay llamadas HTTP entre dominios del mismo proceso.                                                                         | Revisión: ninguna integración apunta a la URL del propio monolito                |
-| AR-14 | Toda verificación automática corre en CI y bloquea la integración.                                                             | Pendiente: el template no trae CI                                                |
-| AR-15 | Todo comando es idempotente; el que participa en un proceso tiene su inverso.                                                  | Tests del contrato                                                               |
-| AR-16 | Un evento se entrega solo si su transacción se confirma, y sus consumidores son idempotentes.                                  | Tests                                                                            |
-| AR-17 | Las tablas llevan el prefijo de su dominio y no hay relaciones entre dominios.                                                 | Revisión                                                                         |
+| Regla | Descripción                                                                                                                    | Cómo se verifica                                                  |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| AR-01 | Cada dominio es dueño de sus módulos, sus tablas y sus migraciones.                                                            | Auto: dominios contra manifiesto. Revisión: tablas y migraciones  |
+| AR-02 | Los módulos exponen sus propios endpoints HTTP, sin pasar por `public/` ni por un orquestador.                                 | Revisión                                                          |
+| AR-03 | Todo lo ajeno entra por `integrations/` (`domains/`, `internal/`, `external/`); solo `domains/<origen>/` importa otro dominio. | Auto                                                              |
+| AR-04 | `calls` habilita contratos; `subscribes`, solo `public/events/`.                                                               | Auto                                                              |
+| AR-05 | Las dependencias estructurales y síncronas entre dominios forman un DAG declarado.                                             | Auto                                                              |
+| AR-06 | Los ciclos de eventos solo existen declarados y con condición de término.                                                      | Auto: script del manifiesto                                       |
+| AR-07 | Una integración no tiene clases que solo reenvían.                                                                             | Revisión                                                          |
+| AR-08 | Los orquestadores son opcionales, no deciden, no llaman a otros orquestadores ni implementan contratos.                        | Auto: sus imports. Revisión: que no decidan                       |
+| AR-09 | `public/` solo contiene definiciones serializables y solo importa `public/`; `public/events/` es una hoja.                     | Auto: imports. Revisión: que sea serializable                     |
+| AR-10 | Los contratos se diseñan como remotos: por lote, gruesos, con errores declarados y evolución aditiva.                          | Revisión                                                          |
+| AR-11 | El dueño del contrato autoriza; el actor siempre es explícito.                                                                 | Tests del service que implementa el contrato                      |
+| AR-12 | No hay transacciones entre dominios ni llamadas a otro dominio dentro de una transacción.                                      | Auto: `@InjectRepository`. Revisión y tests                       |
+| AR-13 | No hay llamadas HTTP entre dominios del mismo proceso.                                                                         | Revisión: ninguna integración apunta a la URL del propio monolito |
+| AR-14 | Toda verificación automática corre en CI y bloquea la integración.                                                             | Pendiente: el template no trae CI                                 |
+| AR-15 | Todo comando es idempotente; el que participa en un proceso tiene su inverso.                                                  | Tests del contrato                                                |
+| AR-16 | Un evento se entrega solo si su transacción se confirma, y sus consumidores son idempotentes.                                  | Tests                                                             |
+| AR-17 | Los nombres de tabla son únicos en el monolito y no hay relaciones entre dominios.                                             | Revisión                                                          |
 
 ### Pruebas
 
@@ -739,7 +901,6 @@ que aún no existe o está incompleta: mientras tanto se revisa a mano.
 
 | #   | Trabajo                                                                                |
 | --- | -------------------------------------------------------------------------------------- |
-| 1   | Completar `arch:check` (AR-03, AR-04, AR-08, AR-09) y sus ejemplos con errores.        |
 | 2   | Crear en `common/` el contexto, las transacciones, los eventos y la base HTTP.         |
 | 3   | Construir el ejemplo `academic` + `enrollment` en `examples/mm/`.                      |
 | 4   | Alinear la guía del microservicio (base HTTP, errores) y las skills `nest-*`.          |

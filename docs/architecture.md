@@ -91,6 +91,8 @@ flowchart LR
             CPIP("<span style='display:inline-block;width:150px'>pipes</span>")
         end
         HLT("health/")
+        INTG("integrations/<br/>internal · external<br/>vacía")
+        ORCH("orchestrator/<br/>opcional · vacía")
         subgraph MODS["«package» modules/"]
             MRES("<span style='display:inline-block;width:150px'>resource</span>")
         end
@@ -109,8 +111,12 @@ flowchart LR
     classDef config fill:#d5e8c8,stroke:#494238,stroke-width:2px,color:#3c4747
     classDef infra fill:#ded6ce,stroke:#494238,stroke-width:2px,color:#3c4747
     classDef public fill:#e0e0ff,stroke:#494238,stroke-width:2px,color:#3c4747
+    classDef orchestrator fill:#ffd7dd,stroke:#494238,stroke-width:2px,color:#3c4747
+    classDef integrations fill:#f9d9f4,stroke:#494238,stroke-width:2px,color:#3c4747
     classDef pkg fill:transparent,stroke:#8a857d,stroke-width:1.5px,stroke-dasharray:5 4
     class MAINF bootstrap
+    class INTG integrations
+    class ORCH orchestrator
     class HLT health
     class MRES modules
     class CDEC,CDTO,CEXC,CFIL,CGRD,CINT,CIFC,CMAP,CPIP common
@@ -157,7 +163,7 @@ flowchart LR
 Es un módulo en la etapa de reglas ([§4.9](architecture/modular-microservice.md#49-cómo-crece-un-módulo)) y
 la plantilla que se copia para crear uno nuevo.
 
-Árbol del módulo (los specs viven junto a cada pieza, en su `__tests__/`):
+Árbol del módulo (los specs viven junto a cada pieza, en su `tests/`):
 
 ```text
 src/modules/resource/
@@ -168,16 +174,16 @@ src/modules/resource/
 │   └── interfaces/          resource-calculation.interface.ts
 ├── business/
 │   ├── resource.business.ts
-│   └── __tests__/           calculate · transitions · eligibility · changes · cases/*.cases.ts
+│   └── tests/           calculate · transitions · eligibility · changes · cases/*.cases.ts
 ├── repositories/
 │   ├── resource.repository.ts
-│   └── __tests__/           resource.repository.int-spec.ts
+│   └── tests/           resource.repository.int-spec.ts
 ├── mappers/
 │   ├── resource.mapper.ts
-│   └── __tests__/           resource.mapper.spec.ts
+│   └── tests/           resource.mapper.spec.ts
 ├── entities/resource.entity.ts
-├── testing/                 resource.builder.ts · resource.mocks.ts
-└── __tests__/               resource.service.{crud,update,calculate}.spec.ts
+└── tests/                   resource.service.{crud,update,calculate}.spec.ts
+    └── support/             resource.builder.ts · resource.mocks.ts
 ```
 
 El business no conoce los DTOs de salida: `getCalculation()` devuelve la interfaz

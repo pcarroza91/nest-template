@@ -1,5 +1,5 @@
 import { BusinessRuleViolationException } from 'src/common/exceptions/domain-exceptions';
-import { aResource } from '../../testing/resource.builder';
+import { aResource } from '../../tests/support/resource.builder';
 import { ResourceStatus } from '../../models/enums/resource-status.enum';
 import { ResourceBusiness } from '../resource.business';
 

@@ -4,7 +4,8 @@ description: >
   Use when hay que crear o modificar la persistencia de un módulo NestJS modular (ms- o mm-): entidad
   TypeORM con tipos portables entre motores, repository que falla pronto (EntityNotFoundException,
   DuplicateEntityException) y pagina con PaginatedResultDto, mapper entidad → DTO, y el esquema
-  (synchronize solo en dev, migraciones; en mm, schema por dominio y sin relaciones entre dominios).
+  (synchronize solo en dev, migraciones; en mm, tablas sin prefijo con nombre único y sin relaciones
+  entre dominios).
 ---
 
 # SK-N06 — Nest Persistence
@@ -60,12 +61,12 @@ cambio de entidad se informa en el plan como cambio de esquema a aplicar en `qa`
 
 ## En ms y en mm
 
-| Aspecto        | ms                                                                                                          | mm                                                                                                           |
-| -------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Esquema        | El de la base del servicio (`DB_SCHEMA`)                                                                    | Un schema (o prefijo de tabla) por dominio: `@Entity({ name: 'enrollments', schema: 'enrollment' })` (MM §9) |
-| Datos de otros | De otro servicio: solo el id                                                                                | De otro dominio: solo el id. Sin relaciones de TypeORM, FKs ni joins entre dominios                          |
-| Migraciones    | `src/migrations/` cuando existan                                                                            | `src/domains/<d>/migrations/`, solo tablas de su schema (AR-01)                                              |
-| Transacciones  | Contexto compartido entre repositories (p. ej. `typeorm-transactional`) cuando un proceso escribe en varios | Nunca abarcan otro dominio (AR-12)                                                                           |
+| Aspecto        | ms                                                                                                          | mm                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Tablas         | En el esquema de la base del servicio (`DB_SCHEMA`)                                                         | Solo su nombre, sin prefijo ni schema por dominio, y único en todo el monolito: `@Entity('enrollments')` (MM §9.1) |
+| Datos de otros | De otro servicio: solo el id                                                                                | De otro dominio: solo el id. Sin relaciones de TypeORM, FKs ni joins entre dominios                                |
+| Migraciones    | `src/migrations/` cuando existan                                                                            | `src/domains/<d>/database/migrations/`, solo sus tablas, con su propia tabla de registro (AR-01)                   |
+| Transacciones  | Contexto compartido entre repositories (p. ej. `typeorm-transactional`) cuando un proceso escribe en varios | Nunca abarcan otro dominio (AR-12)                                                                                 |
 
 ## Plantillas
 

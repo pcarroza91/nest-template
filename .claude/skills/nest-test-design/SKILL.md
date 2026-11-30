@@ -5,7 +5,8 @@ description: >
   backend NestJS modular (ms- o mm-), antes de escribir código o tests: deriva los casos desde los
   criterios de aceptación y las reglas con las técnicas de docs/testing/test-design.md (partición,
   valores límite, tablas de decisión, transición de estados, casos de uso, robustez, inyección de
-  fallos, contratos, propiedades), los ubica en la pieza más baja que puede verificarlos y entrega la
+  fallos, contratos, propiedades, dominio, sintaxis, exploratorias y ataques), los ubica en la pieza más baja que
+  puede verificarlos y entrega la
   matriz caso ↔ técnica ↔ CA ↔ regla TD-Rnn, con qué incrementos van en TDD. Solo diseña: no escribe
   tests ni código.
 ---
@@ -37,10 +38,19 @@ con ella. Un caso sin técnica ni defecto que pueda detectar no entra en la matr
 
 ### NEST_TEST_DESIGN-02
 
-La técnica se elige por la forma del requisito (guía §10.1): rangos → partición + límites; condiciones
-combinadas → tabla de decisión (y MC/DC si es compuesta); estados → transición de estados; flujo de
-usuario → caso de uso; cálculo con una ley general → propiedad; dependencia externa → inyección de
-fallos + contrato; repetición o concurrencia → idempotencia o concurrencia.
+La técnica se elige por la forma del requisito (guía §10.1):
+
+- rangos → partición + límites;
+- variables que se restringen entre sí → dominio;
+- condiciones combinadas → tabla de decisión (y MC/DC si es compuesta);
+- estados → transición de estados;
+- flujo de usuario → caso de uso;
+- cálculo con una ley general → propiedad;
+- formato que analiza un parser propio → sintaxis;
+- dependencia externa → inyección de fallos + contrato;
+- repetición o concurrencia → idempotencia o concurrencia;
+- identidad, permisos o entrada manipulable → ataques;
+- riesgo que la especificación no describe → sesión exploratoria.
 
 ### NEST_TEST_DESIGN-03
 

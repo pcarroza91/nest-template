@@ -24,14 +24,14 @@ que crezca sin reorganizarse.
 
 El módulo nace en la etapa de crecimiento que el pedido exige (MS §4.9) y solo con sus carpetas:
 
-| Etapa                      | Archivos y carpetas                                                   | Qué registra el `*.module.ts`                                                   |
-| -------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Contrato                   | `<x>.module.ts`, `<x>.controller.ts`, `<x>.service.ts`, `models/`     | controller y service; el service devuelve stubs tipados con `TODO(<requisito>)` |
-| Persistencia               | + `entities/`, `repositories/`, `mappers/`, `__tests__/` y `testing/` | + `TypeOrmModule.forFeature([<X>])`, repository y mapper                        |
-| Reglas                     | + `business/` (con spec)                                              | + business                                                                      |
-| Cálculo genérico           | + `libs/` (en cualquier etapa)                                        | nada: los libs no se registran                                                  |
-| Datos de otro servicio     | ninguna carpeta                                                       | + el `<Dominio>IntegrationModule`                                               |
-| Solo combina otros módulos | archivos principales + `models/`, sin entidad                         | + los módulos dueños                                                            |
+| Etapa                      | Archivos y carpetas                                                     | Qué registra el `*.module.ts`                                                   |
+| -------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Contrato                   | `<x>.module.ts`, `<x>.controller.ts`, `<x>.service.ts`, `models/`       | controller y service; el service devuelve stubs tipados con `TODO(<requisito>)` |
+| Persistencia               | + `entities/`, `repositories/`, `mappers/`, `tests/` y `tests/support/` | + `TypeOrmModule.forFeature([<X>])`, repository y mapper                        |
+| Reglas                     | + `business/` (con spec)                                                | + business                                                                      |
+| Cálculo genérico           | + `libs/` (en cualquier etapa)                                          | nada: los libs no se registran                                                  |
+| Datos de otro servicio     | ninguna carpeta                                                         | + el `<Dominio>IntegrationModule`                                               |
+| Solo combina otros módulos | archivos principales + `models/`, sin entidad                           | + los módulos dueños                                                            |
 
 ### NEST_MODULE_GENERATOR-02
 
