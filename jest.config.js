@@ -1,6 +1,6 @@
 // @ts-check
 // Configuración de los tests unitarios (pnpm test). Integración y e2e: test/jest-int.json y
-// test/jest-e2e.json. Organización de las pruebas: docs/testing/test-design.md §13.
+// test/jest-e2e.json. Organización de las pruebas: .claude/skills/nest-test-design/references/guide.md §13.
 
 const { existsSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');

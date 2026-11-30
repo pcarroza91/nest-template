@@ -50,7 +50,7 @@ flowchart LR
     C -- "HTTPS + token" --> GW
     GW -- "/api/&lt;dominio&gt;/v1/…" --> MM
     UP -- "/api/&lt;dominio&gt;/v1/… · mTLS" --> MM
-    MM -- "integrations/internal · HTTP" --> DOWN
+    MM -- "integrations/services · HTTP" --> DOWN
     MM -- "integrations/external · HTTPS" --> EXTS
     DOWN -. "eventos, nunca HTTP de vuelta" .-> MM
     MM -- "cada dominio, sus tablas" --> S1
@@ -76,7 +76,7 @@ flowchart LR
 - **Una sola `/health`** para todo el proceso, fuera del prefijo y de la versión de la API.
 - **Entre dominios del mismo proceso no hay HTTP:** se comunican por contratos en proceso
   ([§5](#5-contratos-públicos)) y eventos en memoria. Solo lo que está fuera del proceso se llama por
-  HTTP, siempre desde `integrations/`: desde `internal/` los servicios propios (incluidos los
+  HTTP, siempre desde `integrations/`: desde `services/` los servicios propios (incluidos los
   dominios ya extraídos) y desde `external/` los de terceros
   ([§6](#6-integraciones-la-única-entrada-de-lo-ajeno)).
 - Con un mismo servicio propio, la llamada síncrona va en un solo sentido y la vuelta, por eventos,
@@ -92,7 +92,7 @@ dominio y nunca dentro de un módulo.
 | 1   | Mi propio módulo                                            | Service → repository, business, mapper | Ninguna                              |
 | 2   | Otro módulo de mi dominio                                   | Inyecto su service exportado           | Ninguna                              |
 | 3   | Otro dominio del mismo monolito                             | Su contrato de `public/`, en memoria   | `integrations/domains/<dominio>/`    |
-| 4   | Un microservicio nuestro, desplegado aparte                 | Client HTTP                            | `integrations/internal/<dominio>/`   |
+| 4   | Un microservicio nuestro, desplegado aparte                 | Client HTTP                            | `integrations/services/<dominio>/`   |
 | 5   | Un servicio de un tercero, fuera de nuestra infraestructura | Client HTTP                            | `integrations/external/<proveedor>/` |
 
 Cuándo usar un evento en vez de una llamada está en [§9.3](#93-eventos); cuándo orquestar, en
@@ -106,7 +106,7 @@ Cuándo usar un evento en vez de una llamada está en [§9.3](#93-eventos); cuá
 | **Módulo**           | Una capacidad del dominio, con la anatomía de la [MS §4](modular-microservice.md#4-anatomía-de-un-módulo) y sus propios endpoints HTTP.                                     | `domains/<d>/modules/<x>/`                                       | Sí                              |
 | **Contrato público** | Lo que el dominio **ofrece** a otros dominios: una `abstract class` por capacidad y sus modelos. Solo definiciones.                                                         | `domains/<d>/public/`                                            | Cuando otro dominio lo necesita |
 | **Cableado**         | El module que vincula cada contrato con el service que lo implementa.                                                                                                       | `domains/<d>/<d>-contracts.module.ts`                            | Cuando hay contratos            |
-| **Integración**      | El **único punto** por el que el dominio consume algo de afuera: otro dominio del monolito (`domains/`), un microservicio nuestro (`internal/`) o un tercero (`external/`). | `domains/<d>/integrations/{domains,internal,external}/<origen>/` | Cuando consume algo de afuera   |
+| **Integración**      | El **único punto** por el que el dominio consume algo de afuera: otro dominio del monolito (`domains/`), un microservicio nuestro (`services/`) o un tercero (`external/`). | `domains/<d>/integrations/{domains,services,external}/<origen>/` | Cuando consume algo de afuera   |
 | **Orquestador**      | Coordina un proceso con varios dueños y pasos que deshacer.                                                                                                                 | `domains/<d>/orchestrator/<proceso>/`                            | No                              |
 | **Evento**           | Hecho ya ocurrido. Si sale del dominio, su esquema es parte del contrato público.                                                                                           | `public/events/` (sale) o `modules/<x>/events/` (interno)        | No                              |
 
@@ -117,7 +117,7 @@ salvo en estos puntos:
 
 | Tema                           | Microservicio            | Monolito modular                                                | Dónde                                               |
 | ------------------------------ | ------------------------ | --------------------------------------------------------------- | --------------------------------------------------- |
-| Orígenes de una integración    | `internal/`, `external/` | Se agrega `domains/`                                            | [§6](#6-integraciones-la-única-entrada-de-lo-ajeno) |
+| Orígenes de una integración    | `services/`, `external/` | Se agrega `domains/`                                            | [§6](#6-integraciones-la-única-entrada-de-lo-ajeno) |
 | Base HTTP de las integraciones | Según la guía MS         | Una sola para todo el proceso, en `src/common/integration/`     | [§6](#6-integraciones-la-única-entrada-de-lo-ajeno) |
 | Errores de lo consumido        | Tabla de la MS §8.4      | La misma, ajustada para que memoria y HTTP se comporten igual   | [§5](#errores)                                      |
 | Rutas                          | `/api/v1/…`              | `/api/<dominio>/v1/…`, un OpenAPI por dominio                   | [§4](#rutas)                                        |
@@ -138,7 +138,7 @@ flowchart TB
     subgraph DA["«package» dominio A · consume"]
         ORCH("<b>orchestrator</b> (opcional)<br/>procesos de varios pasos")
         MOD("<b>modules</b><br/>capacidades del dominio")
-        INTG("<b>integrations</b><br/>domains · internal · external<br/>única entrada de lo ajeno")
+        INTG("<b>integrations</b><br/>domains · services · external<br/>única entrada de lo ajeno")
     end
     subgraph DB2["«package» dominio B · ofrece"]
         WIRE("<b>contracts.module</b><br/>contrato → service")
@@ -162,7 +162,7 @@ flowchart TB
     WIRE -- "usa sus services" --> MODB
     MODB -- "implementa" --> PUBL
     INTG -- "external · HTTPS" --> EXT
-    INTG -- "internal · HTTP" --> SINT
+    INTG -- "services · HTTP" --> SINT
     MOD -- "usa" --> COMMON
     MODB -- "usa" --> COMMON
     COMMON -. "solo el enum de entornos" .-> CONFIG
@@ -235,7 +235,7 @@ src/
 │   │   ├── orchestrator/                 # opcional: §7
 │   │   └── integrations/                 # todo lo que consume de afuera: §6
 │   │       ├── domains/identity/         # otro dominio del monolito (en proceso)
-│   │       ├── internal/billing/         # microservicio nuestro (HTTP)
+│   │       ├── services/billing/         # microservicio nuestro (HTTP)
 │   │       └── external/mailer/          # servicio de un tercero (HTTP)
 │   └── enrollment/
 │       └── …
@@ -246,7 +246,7 @@ src/
 └── app.module.ts                         # importa los <d>-domain.module
 ```
 
-- Cada dominio nace con `orchestrator/` e `integrations/` (`domains/`, `internal/`, `external/`),
+- Cada dominio nace con `orchestrator/` e `integrations/` (`domains/`, `services/`, `external/`),
   vacías y con un `.gitkeep`. Cada origen se crea con la primera dependencia hacia él.
 - `public/` y `<d>-contracts.module.ts` nacen cuando hacen falta: un dominio que nadie consume ni
   publica eventos no los tiene.
@@ -437,10 +437,13 @@ Todo lo que un dominio consume de afuera entra por `domains/<consumidor>/integra
 carpeta que dice dónde está el origen:
 
 - **`domains/<origen>/`:** **otro dominio del mismo monolito**, en memoria.
-- **`internal/<origen>/`:** un **microservicio nuestro**, desplegado aparte, incluido un dominio ya
+- **`services/<origen>/`:** un **microservicio nuestro**, desplegado aparte, incluido un dominio ya
   extraído ([MS §8.1](modular-microservice.md#81-integraciones-estructura)).
 - **`external/<origen>/`:** un servicio de un **tercero**, fuera de nuestra infraestructura
   ([MS §8.1](modular-microservice.md#81-integraciones-estructura)).
+
+La carpeta de los microservicios propios se llama `services/` y no `internal/` porque la guía es la
+misma en todos los lenguajes y en algunos, como Go, `internal/` es un nombre reservado.
 
 Los módulos y el orquestador importan solo desde el `index.ts` de la integración; nunca `public/` de
 otro dominio ni un client HTTP de otra parte. Así hay una sola forma de consumir. Entre módulos del
@@ -452,7 +455,7 @@ domains/enrollment/integrations/
 │   └── academic/
 │       ├── academic-integration.module.ts
 │       └── index.ts                         # reexporta lo que se usa
-├── internal/                                # microservicios nuestros
+├── services/                                # microservicios nuestros
 │   └── billing/                             # como en la MS §8.1
 │       ├── billing-integration.module.ts
 │       ├── billing.client.ts
@@ -460,7 +463,7 @@ domains/enrollment/integrations/
 │       ├── models/
 │       └── index.ts
 └── external/                                # terceros
-    └── payments/                            # misma anatomía que internal/
+    └── payments/                            # misma anatomía que services/
 ```
 
 La **base HTTP** (timeouts, cabeceras según el origen y traducción de errores) vive una sola vez en
@@ -468,8 +471,8 @@ La **base HTTP** (timeouts, cabeceras según el origen y traducción de errores)
 
 | Origen                    | Carpeta     | Forma mínima                                                                                                            | Cuando cambia de lugar                                                             |
 | ------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Otro dominio del monolito | `domains/`  | Un module que importa y reexporta `<Origen>ContractsModule`, sin clases, y un `index.ts`.                               | Al extraerse, pasa a `internal/<origen>/` e implementa el mismo contrato por HTTP. |
-| Microservicio nuestro     | `internal/` | Module, client, mappers y models, con las reglas de la [MS §8](modular-microservice.md#8-integraciones-y-orquestación). | —                                                                                  |
+| Otro dominio del monolito | `domains/`  | Un module que importa y reexporta `<Origen>ContractsModule`, sin clases, y un `index.ts`.                               | Al extraerse, pasa a `services/<origen>/` e implementa el mismo contrato por HTTP. |
+| Microservicio nuestro     | `services/` | Module, client, mappers y models, con las reglas de la [MS §8](modular-microservice.md#8-integraciones-y-orquestación). | —                                                                                  |
 | Servicio de un tercero    | `external/` | Module, client, mappers y models, con las reglas de la [MS §8](modular-microservice.md#8-integraciones-y-orquestación). | —                                                                                  |
 
 ```ts
@@ -484,7 +487,7 @@ export { SeatsContract, type ReserveSeat, type ReleaseSeat } from '@domains/acad
 // domains/enrollment/modules/enrollment/enrollment.service.ts
 import { SeatsContract } from '../../integrations/domains/academic'; // nunca '@domains/academic/public'
 
-// Ya extraído: la carpeta es integrations/internal/academic/ y el module cambia el binding
+// Ya extraído: la carpeta es integrations/services/academic/ y el module cambia el binding
 @Module({
   imports: [HttpModule.registerAsync(…)],
   providers: [{ provide: SeatsContract, useClass: SeatsHttpClient }],
@@ -838,8 +841,8 @@ Para sacar el dominio `<d>` a `ms-<d>`:
 2. Copiar el dominio al nuevo servicio y **crear un endpoint por cada operación de sus contratos**,
    con autorización.
 3. Si `<d>` llamaba a otros dominios, exponer esos endpoints en el monolito y consumirlos desde las
-   integraciones `internal/` del nuevo servicio.
-4. En cada consumidor, pasar `integrations/domains/<d>/` a `integrations/internal/<d>/`, implementar
+   integraciones `services/` del nuevo servicio.
+4. En cada consumidor, pasar `integrations/domains/<d>/` a `integrations/services/<d>/`, implementar
    el mismo contrato por HTTP y actualizar los imports.
 5. Cambiar la entrega de eventos en memoria por broker y outbox.
 6. Migrar sus tablas a una base propia.
@@ -871,7 +874,7 @@ contratos. Si un paso exige cambiar la lógica de otro dominio, una regla de est
 | ----- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
 | AR-01 | Cada dominio es dueño de sus módulos, sus tablas y sus migraciones.                                                            | Auto: dominios contra manifiesto. Revisión: tablas y migraciones  |
 | AR-02 | Los módulos exponen sus propios endpoints HTTP, sin pasar por `public/` ni por un orquestador.                                 | Revisión                                                          |
-| AR-03 | Todo lo ajeno entra por `integrations/` (`domains/`, `internal/`, `external/`); solo `domains/<origen>/` importa otro dominio. | Auto                                                              |
+| AR-03 | Todo lo ajeno entra por `integrations/` (`domains/`, `services/`, `external/`); solo `domains/<origen>/` importa otro dominio. | Auto                                                              |
 | AR-04 | `calls` habilita contratos; `subscribes`, solo `public/events/`.                                                               | Auto                                                              |
 | AR-05 | Las dependencias estructurales y síncronas entre dominios forman un DAG declarado.                                             | Auto                                                              |
 | AR-06 | Los ciclos de eventos solo existen declarados y con condición de término.                                                      | Auto: script del manifiesto                                       |

@@ -22,7 +22,7 @@ src/modules/<x>/
 
 ## Diseño de pruebas
 
-Sale de `nest-test-design` (reglas `TD-Rnn` de `docs/testing/test-design.md`).
+Sale de `nest-test-design` (reglas `TD-Rnn` de `.claude/skills/nest-test-design/references/guide.md`).
 
 | #   | Pieza · spec | Técnica | Caso (entrada → resultado esperado) | CA  | Regla |
 | --- | ------------ | ------- | ----------------------------------- | --- | ----- |

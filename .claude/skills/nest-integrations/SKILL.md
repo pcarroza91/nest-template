@@ -3,7 +3,7 @@ name: nest-integrations
 description: >
   Use when un backend NestJS modular (ms- o mm-) necesita un dato o una acción de otro microservicio
   propio, de un servicio de un tercero o, en un monolito modular, de otro dominio: crea
-  integrations/internal/<dominio>/ o integrations/external/<proveedor>/ con su módulo, client por
+  integrations/services/<dominio>/ o integrations/external/<proveedor>/ con su módulo, client por
   capacidad, mapper y tipos propios, la base HTTP común (timeout, cabeceras según el origen,
   traducción de errores), las variables de entorno validadas y los tests con HTTP simulado; en mm,
   también integrations/domains/<dominio>/, que reexporta el contrato del otro dominio.
@@ -30,7 +30,7 @@ MM §6):
 | Carpeta                 | Origen                                                      | En     |
 | ----------------------- | ----------------------------------------------------------- | ------ |
 | `domains/<dominio>/`    | Otro dominio del mismo monolito, en memoria                 | mm     |
-| `internal/<dominio>/`   | Un microservicio nuestro, desplegado aparte                 | ms, mm |
+| `services/<dominio>/`   | Un microservicio nuestro, desplegado aparte                 | ms, mm |
 | `external/<proveedor>/` | Un servicio de un tercero, fuera de nuestra infraestructura | ms, mm |
 
 El criterio es la propiedad, no la red ni la URL. Un módulo de integración por **origen**; sus módulos
@@ -51,7 +51,7 @@ Cada llamada HTTP (MS-R19): timeout; URL y timeout en el contrato de entorno (`<
 idempotentes se reintentan, una vez; varios recursos se piden por lote. Las cabeceras las pone
 `common/` según el origen:
 
-- **`internal/`:** `x-request-id` e identidad del usuario, desde el contexto de la petición (o la
+- **`services/`:** `x-request-id` e identidad del usuario, desde el contexto de la petición (o la
   identidad propia del servicio fuera de una petición).
 - **`external/`:** credenciales del proveedor, declaradas y validadas en el entorno. **Nunca** se
   reenvía el token ni la identidad del usuario.
@@ -76,10 +76,10 @@ como pendiente (MS-R21). Lo que solo necesita enterarse va por evento.
 
 | Aspecto                            | ms                                               | mm                                                                                                                                                                                                          |
 | ---------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ubicación                          | `src/integrations/{internal,external}/<origen>/` | `src/domains/<consumidor>/integrations/{domains,internal,external}/<origen>/`                                                                                                                               |
+| Ubicación                          | `src/integrations/{services,external}/<origen>/` | `src/domains/<consumidor>/integrations/{domains,services,external}/<origen>/`                                                                                                                               |
 | Origen = microservicio o tercero   | Estructura completa (abajo)                      | Igual, dentro del dominio consumidor                                                                                                                                                                        |
 | Origen = otro dominio del monolito | —                                                | `domains/<origen>/`: un module que importa y reexporta `<Origen>PublicModule`, más `index.ts` que reexporta contratos, modelos y eventos usados. **Sin clases** salvo que traduzca o combine (MM §6, AR-07) |
-| Dominio extraído                   | —                                                | La carpeta pasa de `domains/<d>/` a `internal/<d>/`, el module implementa el mismo contrato por HTTP y los consumidores actualizan el import (MM §10)                                                       |
+| Dominio extraído                   | —                                                | La carpeta pasa de `domains/<d>/` a `services/<d>/`, el module implementa el mismo contrato por HTTP y los consumidores actualizan el import (MM §10)                                                       |
 | Dependencia declarada              | —                                                | Todo origen de `domains/` figura en `calls` o `subscribes` del consumidor en `architecture/domains.json` (AR-04)                                                                                            |
 
 ## Estructura (servicio por HTTP)
@@ -90,7 +90,7 @@ integrations/
 │   ├── http-client.factory.ts       # baseUrl · timeout · cabeceras según el tipo de origen
 │   ├── request-context.ts           # AsyncLocalStorage con requestId e identidad de la petición
 │   └── external-error.mapper.ts     # respuesta remota → excepción de dominio
-├── internal/
+├── services/
 │   └── academic/
 │       ├── academic-integration.module.ts
 │       ├── academic.client.ts
@@ -105,7 +105,7 @@ integrations/
 ```
 
 ```ts
-// integrations/internal/academic/academic-integration.module.ts
+// integrations/services/academic/academic-integration.module.ts
 @Module({
   imports: [
     HttpModule.registerAsync({
@@ -134,7 +134,7 @@ export { CoursesContract, type CourseSummary } from '@domains/academic/public';
 
 ## Procedimiento operativo
 
-1. Ubicar el origen: otro dominio del monolito (`domains/`), microservicio nuestro (`internal/`) o
+1. Ubicar el origen: otro dominio del monolito (`domains/`), microservicio nuestro (`services/`) o
    tercero (`external/`). Si no está claro de quién es el servicio, es una duda bloqueante.
 2. Para `domains/`: crear el module que reexporta y su `index.ts`, declarar el origen en el manifiesto
    y terminar en el paso 8.

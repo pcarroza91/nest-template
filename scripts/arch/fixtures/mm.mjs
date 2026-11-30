@@ -122,8 +122,8 @@ export const violations = [
   add('AR-03-base-http-solo-integrations', 'un módulo usa la base HTTP', {
     [SERVICE]: imports('src/common/integration/http.client'),
   }),
-  add('AR-03:', 'un dominio del monolito en internal/', {
-    [`${E}/integrations/internal/academic/index.ts`]: 'export const x = 1;\n',
+  add('AR-03:', 'un dominio del monolito en services/', {
+    [`${E}/integrations/services/academic/index.ts`]: 'export const x = 1;\n',
   }),
   add('AR-04-academic-solo-escucha-enrollment', 'quien solo escucha usa más que eventos', {
     [`${AI}/violation.ts`]: imports('@domains/enrollment/enrollment-contracts.module'),

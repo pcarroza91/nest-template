@@ -91,7 +91,7 @@ flowchart LR
             CPIP("<span style='display:inline-block;width:150px'>pipes</span>")
         end
         HLT("health/")
-        INTG("integrations/<br/>internal · external<br/>vacía")
+        INTG("integrations/<br/>services · external<br/>vacía")
         ORCH("orchestrator/<br/>opcional · vacía")
         subgraph MODS["«package» modules/"]
             MRES("<span style='display:inline-block;width:150px'>resource</span>")

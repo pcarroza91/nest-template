@@ -71,7 +71,7 @@ src/
 │   └── pipes/
 ├── health/
 ├── integrations/               # única salida hacia otros servicios (vacía)
-│   ├── internal/               # microservicios nuestros
+│   ├── services/               # microservicios nuestros
 │   └── external/               # servicios de terceros
 ├── orchestrator/               # procesos de varios pasos, opcional (vacía)
 └── modules/
@@ -332,7 +332,7 @@ pnpm test:mutation # mutación (StrykerJS) sobre business/ y libs/, umbral 80 % 
 Los tests del business usan `moduleRef.resolve()` en vez de `get()`, porque el provider es `TRANSIENT`.
 
 Qué casos escribir y cuándo son suficientes (técnicas, criterios de cobertura y reglas `TD-Rnn`):
-[`docs/testing/test-design.md`](docs/testing/test-design.md).
+[`.claude/skills/nest-test-design/references/guide.md`](.claude/skills/nest-test-design/references/guide.md).
 
 ---
 
@@ -376,7 +376,7 @@ difieren, manda la guía.
 5. `business/<x>.business.ts` — reglas encadenables (`this`), transient, métodos síncronos.
 6. `models/` — `dto/` de entrada con `class-validator` (el query DTO extiende `PaginationQueryDto`), `enums/` e `interfaces/`; no importa otras piezas del módulo.
 7. `<x>.service.ts` — solo orquesta repository + business + mapper.
-   Tests en `tests/` de cada pieza y builders en `tests/support/` ([guía de pruebas §13](docs/testing/test-design.md#13-organización-de-las-pruebas)).
+   Tests en `tests/` de cada pieza y builders en `tests/support/` ([guía de pruebas §13](.claude/skills/nest-test-design/references/guide.md#13-organización-de-las-pruebas)).
 8. `<x>.controller.ts` — endpoints delgados que retornan el dato plano.
 9. `<x>.module.ts` — registra todo como providers y **exporta solo el service**.
 10. Registra el módulo en `app.module.ts`.

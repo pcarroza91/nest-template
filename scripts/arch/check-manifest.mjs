@@ -6,7 +6,7 @@
 //   2. calls y subscribes solo nombran dominios declarados.
 //   3. calls es acíclico, incluidos los ciclos indirectos (AR-05).
 //   4. Cada integrations/domains/<origen>/ es un dominio del manifiesto y figura en calls o
-//      subscribes (AR-04). Ningún dominio del manifiesto está en internal/ ni external/ (AR-03).
+//      subscribes (AR-04). Ningún dominio del manifiesto está en services/ ni external/ (AR-03).
 //   5. Un ciclo en subscribes solo se admite declarado en eventCycles con su condición de
 //      término (AR-06).
 //
@@ -83,7 +83,7 @@ for (const d of names) {
   const allowed = new Set([...(deps.calls ?? []), ...(deps.subscribes ?? [])]);
   const integrations = join(domainsDir, d, 'integrations');
 
-  for (const folder of ['internal', 'external']) {
+  for (const folder of ['services', 'external']) {
     for (const origin of dirs(join(integrations, folder))) {
       if (names.includes(origin)) {
         errors.push(

@@ -13,14 +13,14 @@ const { join } = require('node:path');
 const MODULE = '^src/(?:modules/[^/]+|domains/[^/]+/modules/[^/]+)/';
 const ORCHESTRATOR = '^src/(?:orchestrator|domains/[^/]+/orchestrator)/';
 const INTEGRATIONS = '^src/(?:integrations|domains/[^/]+/integrations)/';
-/** Un origen: integrations/{domains,internal,external}/<origen>/ (MS §8.1, MM §6). */
-const ORIGIN = '(?:domains|internal|external)/[^/]+/';
+/** Un origen: integrations/{domains,services,external}/<origen>/ (MS §8.1, MM §6). */
+const ORIGIN = '(?:domains|services|external)/[^/]+/';
 const PRIVATE_PIECES =
   '(?:repositories|business|mappers|entities|libs|models/(?:interfaces|types|constants))/';
 const HTTP_CLIENTS = 'node_modules/(?:@nestjs/axios|axios|got|node-fetch|undici|superagent)/';
 const ORM = 'node_modules/(?:typeorm|@nestjs/typeorm)/';
 const NOT_TYPE_ONLY = { dependencyTypesNot: ['type-only'] };
-/** Soporte y specs de prueba (docs/testing/test-design.md §13). */
+/** Soporte y specs de prueba (.claude/skills/nest-test-design/references/guide.md §13). */
 const TEST_CODE = '/tests/|\\.(?:spec|int-spec|e2e-spec|cases)\\.ts$';
 
 /** @type {import('dependency-cruiser').IForbiddenRuleType[]} */
@@ -148,21 +148,21 @@ const msRules = [
   },
   {
     name: 'MS-R18-integrations-carpeta-de-origen',
-    comment: 'En un ms, todo origen vive en integrations/internal/ o integrations/external/.',
+    comment: 'En un ms, todo origen vive en integrations/services/ o integrations/external/.',
     severity: 'error',
     from: {
       path: '^src/integrations/',
-      pathNot: '^src/integrations/(?:common|internal|external)/',
+      pathNot: '^src/integrations/(?:common|services|external)/',
     },
     to: {},
   },
   {
     name: 'MS-R18-integrations-del-dominio-carpeta-de-origen',
-    comment: 'En un mm, todo origen vive en integrations/{domains,internal,external}/.',
+    comment: 'En un mm, todo origen vive en integrations/{domains,services,external}/.',
     severity: 'error',
     from: {
       path: '^src/domains/[^/]+/integrations/',
-      pathNot: '^src/domains/[^/]+/integrations/(?:common|domains|internal|external)/',
+      pathNot: '^src/domains/[^/]+/integrations/(?:common|domains|services|external)/',
     },
     to: {},
   },
@@ -197,7 +197,7 @@ const msRules = [
   {
     name: 'TD-R20-produccion-no-importa-pruebas',
     comment:
-      'El código de producción no importa tests/ ni specs (docs/testing/test-design.md §13).',
+      'El código de producción no importa tests/ ni specs (.claude/skills/nest-test-design/references/guide.md §13).',
     severity: 'error',
     from: { path: '^src/', pathNot: TEST_CODE },
     to: { path: `^src/.*(?:${TEST_CODE})` },
@@ -238,7 +238,7 @@ function mmRules(manifest) {
       severity: 'error',
       from: { path: '^src/domains/[^/]+/(?:modules|orchestrator)/', pathNot: TEST_CODE },
       to: {
-        path: '^src/domains/[^/]+/integrations/(?:domains|internal|external)/[^/]+/(?!index\\.ts$)',
+        path: '^src/domains/[^/]+/integrations/(?:domains|services|external)/[^/]+/(?!index\\.ts$)',
       },
     },
     {

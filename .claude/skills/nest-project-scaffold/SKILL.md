@@ -70,7 +70,7 @@ nace con la primera integración.
 src/
 ├── modules/
 ├── integrations/
-│   ├── internal/.gitkeep             # microservicios nuestros
+│   ├── services/.gitkeep             # microservicios nuestros
 │   └── external/.gitkeep             # terceros
 ├── orchestrator/.gitkeep
 ├── common/
@@ -92,7 +92,7 @@ src/
 │       ├── modules/
 │       ├── integrations/
 │       │   ├── domains/.gitkeep      # otros dominios del monolito
-│       │   ├── internal/.gitkeep     # microservicios nuestros
+│       │   ├── services/.gitkeep     # microservicios nuestros
 │       │   └── external/.gitkeep     # terceros
 │       ├── orchestrator/.gitkeep
 │       └── database/

@@ -2,7 +2,7 @@
 
 Cómo se **diseñan** las pruebas de un backend NestJS modular (`ms-` o `mm-`) para que demuestren que
 el código es correcto, y no solo que se ejecuta. Esta guía decide **qué casos** escribir y **cuándo
-son suficientes**; la [guía de arquitectura](../architecture/modular-microservice.md) decide qué
+son suficientes**; la [guía de arquitectura](../../../../docs/architecture/modular-microservice.md) decide qué
 pieza se prueba con qué tipo de test y qué dobles usa.
 
 | Término                   | Qué es                                                                                                                                              |
@@ -36,6 +36,7 @@ stack (NestJS, TypeScript, Jest):
 | Transición de estados                           | **Núcleo**                       | Todo enum de estado con transiciones                    | [§2.4](#24-transición-de-estados)                 |
 | Casos de uso y escenarios                       | **Núcleo**                       | e2e por `CA-n`; orquestadores                           | [§2.5](#25-casos-de-uso-y-escenarios)             |
 | Análisis de dominio                             | **Condicional**                  | Reglas y filtros con variables dependientes entre sí    | [§2.8](#28-análisis-de-dominio)                   |
+| Sintaxis                                        | **Condicional**                  | Parsers propios                                         | [§2.9](#29-sintaxis)                              |
 | Pruebas basadas en ataques                      | **Condicional**                  | Endpoints con identidad, permisos o entradas libres     | [§3.1](#31-pruebas-basadas-en-ataques)            |
 | Pruebas negativas y de robustez                 | **Núcleo**                       | DTOs, controllers (e2e), business                       | [§3](#3-robustez-y-entradas-inválidas)            |
 | Inyección de fallos                             | **Núcleo**                       | Clients de integración, orquestadores                   | [§4.1](#41-inyección-de-fallos)                   |
@@ -460,10 +461,9 @@ applyVolumeDiscount → enforceMinimumAmount → round`):
 | **Acción**                    | 422 | −5 % | −5 % y −2 % | sin ajuste | −2 % |
 
 `enforceMinimumAmount` no aparece como condición: con tasas de 5 % y 2 % el total nunca baja de 0
-desde un monto ≥ 0, así que su rama es inalcanzable por esta vía. Es un **invariante** (§2.6): `total
-
-> = 0` para todo monto ≥ 0 y todo estado elegible. La rama solo vale si las tasas cambian, y eso se
-> documenta en el spec.
+desde un monto ≥ 0, así que su rama es inalcanzable por esta vía. Es un **invariante** (§2.6): `total ≥ 0`
+para todo monto ≥ 0 y todo estado elegible. La rama solo vale si las tasas cambian, y eso se
+documenta en el spec.
 
 **Transición de estados (§2.4).** 4 estados, 6 transiciones válidas, 6 pares inválidos y 4
 auto-transiciones:
@@ -516,7 +516,6 @@ que la política de redondeo de mitades negativas debe estar definida y probada.
 | Arreglos ortogonales                                     | Pairwise (§2.7) da la cobertura de pares con menos restricciones.                                                                          |
 | Grafo de causa-efecto                                    | Su resultado es una tabla de decisión (§2.3); se usa la tabla directamente.                                                                |
 | Combinatoria completa                                    | Explota con más de dos parámetros; pairwise cubre la mayoría de los defectos de interacción.                                               |
-| Pruebas de sintaxis                                      | El borde HTTP ya valida con DTOs y `class-validator`; solo aplicaría a un parser propio.                                                   |
 | Pruebas basadas en modelos                               | El costo de mantener el modelo no se justifica: la tabla de transiciones (§2.4) cubre las máquinas de estado del dominio.                  |
 | Metamórficas                                             | Útiles cuando no hay oráculo (búsquedas, ranking); se consideran caso a caso, no como regla.                                               |
 | Diferenciales                                            | En un refactor, los tests de caracterización cumplen el rol de comparar con la versión anterior.                                           |
@@ -579,7 +578,7 @@ src/modules/<x>/
 Una integración agrega sus fixtures, tomados del contrato del proveedor (TD-R16):
 
 ```
-src/integrations/{internal,external}/<origen>/
+src/integrations/{services,external}/<origen>/
 └── tests/
     ├── <origen>.client.<capacidad>.spec.ts
     ├── <origen>.client.errors.spec.ts         # tabla de errores de la MS §8.4 (TD-R13)

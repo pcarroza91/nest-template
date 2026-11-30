@@ -21,7 +21,7 @@ cada criterio de aceptación se cumple.
 
 ## Fuente de verdad
 
-Qué casos se escriben lo decide `nest-test-design` con `docs/testing/test-design.md` (reglas
+Qué casos se escriben lo decide `nest-test-design` con `.claude/skills/nest-test-design/references/guide.md` (reglas
 `TD-Rnn`); esta skill decide cómo se escriben, dónde van y cómo se ejecutan. Si el plan trae una
 matriz de casos, los specs la implementan completa.
 
@@ -87,7 +87,7 @@ Cada `CA-n` del plan se mapea a al menos un test o comando con su resultado.
 
 ## Organización
 
-Según `docs/testing/test-design.md` §13 (TD-R20):
+Según `.claude/skills/nest-test-design/references/guide.md` §13 (TD-R20):
 
 | Tipo        | Archivo                                       | Ubicación                                                                     |
 | ----------- | --------------------------------------------- | ----------------------------------------------------------------------------- |

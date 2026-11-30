@@ -46,7 +46,7 @@ Un orquestador solo se propone si un proceso escribe en varios módulos o necesi
 ### NEST_BLUEPRINT-05
 
 Todo lo que se consume fuera del dominio se ubica en `integrations/`, nunca en un módulo (MS-R17,
-AR-03): `domains/<d>/` (otro dominio del monolito), `internal/<d>/` (microservicio nuestro) o
+AR-03): `domains/<d>/` (otro dominio del monolito), `services/<d>/` (microservicio nuestro) o
 `external/<proveedor>/` (tercero). Entre módulos del mismo dominio se usa el service exportado.
 
 ### NEST_BLUEPRINT-06
@@ -60,7 +60,7 @@ desviaciones se listan como hallazgos con su regla, sin corregirlas.
 | --------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
 | Raíz de módulos             | `src/modules/<x>/`                                     | `src/domains/<d>/modules/<x>/`                                                                        |
 | Primera decisión            | Qué módulo es dueño                                    | Qué **dominio** es dueño; después, qué módulo                                                         |
-| Consumir algo ajeno         | `integrations/{internal,external}/<origen>/` (MS §8.1) | `domains/<d>/integrations/{domains,internal,external}/<origen>/` (MM §6)                              |
+| Consumir algo ajeno         | `integrations/{services,external}/<origen>/` (MS §8.1) | `domains/<d>/integrations/{domains,services,external}/<origen>/` (MM §6)                              |
 | Ofrecer algo a otros        | Service exportado + `models/dto`, `models/enums`       | Además, `domains/<d>/public/` con un contrato por capacidad (MM §5)                                   |
 | Dependencias entre dominios | —                                                      | Contrastar con `architecture/domains.json`; una dependencia nueva es un cambio del manifiesto (MM §8) |
 | Rutas                       | `/api/v1/…`                                            | `/api/<d>/v1/…` (MM §9.6)                                                                             |

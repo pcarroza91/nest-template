@@ -3,7 +3,7 @@ name: nest-test-design
 description: >
   Use when hay que decidir qué pruebas escribir para una HU, un cambio, un refactor o una pieza de un
   backend NestJS modular (ms- o mm-), antes de escribir código o tests: deriva los casos desde los
-  criterios de aceptación y las reglas con las técnicas de docs/testing/test-design.md (partición,
+  criterios de aceptación y las reglas con las técnicas de su guía references/guide.md (partición,
   valores límite, tablas de decisión, transición de estados, casos de uso, robustez, inyección de
   fallos, contratos, propiedades, dominio, sintaxis, exploratorias y ataques), los ubica en la pieza más baja que
   puede verificarlos y entrega la
@@ -25,7 +25,7 @@ verifiquen la especificación y no la implementación.
 
 ## Fuente de verdad
 
-`docs/testing/test-design.md` (reglas `TD-R01…TD-R19`). Esta skill es el procedimiento; si difieren,
+[`references/guide.md`](references/guide.md) (reglas `TD-R01…TD-R20`). Esta skill es el procedimiento; si difieren,
 manda la guía. La pieza y el tipo de test de cada caso los fija la guía de arquitectura y
 `nest-testing`.
 
